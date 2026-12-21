@@ -26,6 +26,7 @@ import {
   PlayerResultScreen,
   EndScreen,
 } from './results';
+import { LandingScreen, OnlineApp } from './online';
 import {
   OperationsDrawer,
   RolesDrawer,
@@ -41,6 +42,9 @@ function computeViewport() {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const desktop = vw >= 960 && vw / vh >= 1.25;
+  const fitScale = Math.max(0.05, Math.min(vw / STAGE_W, vh / STAGE_H));
+  const fitW = STAGE_W * fitScale;
+  const fitH = STAGE_H * fitScale;
   if (desktop) {
     const padX = 28;
     const gap = 34;
@@ -52,10 +56,9 @@ function computeViewport() {
     const stageW = STAGE_W * scale;
     const stageH = STAGE_H * scale;
     const sideW = Math.max(380, Math.min(920, vw - padX * 2 - stageW - gap));
-    return { desktop, scale, stageW, stageH, sideW };
+    return { desktop, scale, stageW, stageH, sideW, fitScale, fitW, fitH };
   }
-  const scale = Math.min(vw / STAGE_W, vh / STAGE_H);
-  return { desktop, scale, stageW: STAGE_W * scale, stageH: STAGE_H * scale, sideW: 0 };
+  return { desktop, scale: fitScale, stageW: fitW, stageH: fitH, sideW: 0, fitScale, fitW, fitH };
 }
 
 function useViewport() {
@@ -237,6 +240,7 @@ function SidePanel({ mode, panel, openPanel, closePanel, style }) {
 
 export default function App() {
   const [, setVersion] = useState(0);
+  const [appMode, setAppMode] = useState('landing'); // 'landing' | 'online' | 'local'
   const [panel, setPanel] = useState(null);
   const vp = useViewport();
   const gestureRef = useRef(false);
@@ -393,25 +397,46 @@ export default function App() {
     </div>
   );
 
+  const centeredFrame = (key, child) => (
+    <div className="stage-wrap" style={{ width: vp.fitW, height: vp.fitH }}>
+      <div className="stage" style={{ transform: `scale(${vp.fitScale})` }} data-screen={key}>
+        <div className="screen-root" key={key}>
+          {child}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div
       className={`app-viewport ${vp.desktop ? 'is-desktop' : ''}`}
       onPointerDownCapture={onFirstGesture}
     >
-      {vp.desktop ? (
-        <div className="desk-frame">
-          {stage}
-          <SidePanel
-            mode={mode}
-            panel={panel}
-            openPanel={openPanel}
-            closePanel={closePanel}
-            style={{ width: vp.sideW, height: vp.stageH }}
+      {appMode === 'landing' &&
+        centeredFrame(
+          'landing',
+          <LandingScreen
+            onOnline={() => setAppMode('online')}
+            onLocal={() => setAppMode('local')}
           />
-        </div>
-      ) : (
-        stage
-      )}
+        )}
+      {appMode === 'online' &&
+        centeredFrame('online', <OnlineApp onExit={() => setAppMode('landing')} />)}
+      {appMode === 'local' &&
+        (vp.desktop ? (
+          <div className="desk-frame">
+            {stage}
+            <SidePanel
+              mode={mode}
+              panel={panel}
+              openPanel={openPanel}
+              closePanel={closePanel}
+              style={{ width: vp.sideW, height: vp.stageH }}
+            />
+          </div>
+        ) : (
+          stage
+        ))}
     </div>
   );
 }

@@ -1,0 +1,115 @@
+# Triple Agent — Web Edition
+
+Triple Agent is a social deduction party game for **5 to 9 players**.
+You can now play it in two ways:
+
+- **Play Online** — each player uses their own device from anywhere.
+- **Play Locally** — pass one device around the group.
+
+This is a web clone of the game, built with Vite and React. It runs fully in the browser and needs no account, no server, and no payment.
+
+---
+
+## The game in one minute
+
+You are a group of secret agents. Most of you work for **The Service** (the blue team). A few of you are double agents working for **VIRUS** (the red team).
+
+1. **Briefing** — everyone learns how many VIRUS agents are in the group.
+2. **Roles** — each player secretly reads their role and their mission.
+3. **Operations** — each player gets one secret operation (for example, inspect a player, swap teams, choose a vote shield, or take on a new win condition). Read its public description out loud. Then do the secret part alone.
+4. **Discussion** — the group talks for a short time and shares suspicions.
+5. **Accusation** — everyone secretly votes for the agent they suspect the most.
+6. **Results** — the agent with the most votes is imprisoned.
+   - If they were a VIRUS agent, **The Service wins**.
+   - If they were on The Service side, **VIRUS wins**.
+   - If the vote is tied, nobody is imprisoned, and VIRUS wins.
+   - Some operations can change a player's team or win condition, so the result can surprise you.
+7. **End screen** — shows the winners and the losers for every player.
+
+The game has 15 operations, 8 roles, and 23 status icons. The Operations, Roles, Icons, and Rules menus explain all of them.
+
+---
+
+## Play from the web
+
+The app starts on a landing page with two buttons:
+
+- **PLAY ONLINE**
+- **PLAY LOCALLY**
+
+### Play online (different devices, different places)
+
+1. Every player opens the page.
+2. **One player is the host.** The host enters a name and presses **CREATE A ROOM**.
+3. The host gets a 4-character room code (for example `K7Q2`).
+4. The other players enter their name, enter the room code, and press **JOIN ROOM**.
+5. The room needs at least 5 players and holds up to 9.
+6. The host presses **START GAME**.
+
+During the game:
+- Each player sees only their own private screens on their own device.
+- When a screen says **READY**, press it when you are done.
+- Public texts (briefing, operation descriptions, discussion, results) are shown on every device, so each player can read them at their own pace.
+- Secret parts (roles, operations, results, votes) are shown only on the device of the player who acts.
+- On the **End** screen, the host can press **PLAY AGAIN** to return to the room with the same players.
+
+Good to know:
+- The **host must keep the page open**. The host's device runs the game. If the host leaves, the room closes.
+- If a guest loses connection, the host notices after about 7 seconds. The game skips that player's turns and casts a neutral automatic vote for them.
+- If the host leaves, guests see "The connection to the host was lost."
+
+### Play locally (one device)
+
+1. On the landing page press **PLAY LOCALLY**.
+2. The classic pass-and-play game starts. Hold the fingerprint button to continue.
+3. Register 5–9 agent names.
+4. Pass the device to the player whose name is shown. Each player holds the fingerprint button again when they are done.
+5. Menus (Operations, Roles, Icons, Rules, How to play) can be opened with the pull tabs or the side panel.
+
+On a laptop or desktop screen, the game shows the portrait game board on the left and a side panel with the menus on the right. On a phone it fills the screen.
+
+---
+
+## Is it really free?
+
+Yes. Online play uses **WebRTC** (direct device-to-device connections) through the free public **PeerJS** server, which only helps players find each other at the start. There are no accounts, no API keys, and no paid hosting.
+
+Limits to know about:
+- The host's device must stay online for the whole game.
+- Players connect directly to each other, so they can see each other's IP addresses.
+- Some strict networks (for example, some office or mobile networks) block direct connections. Those networks would need a relay server (TURN), and free relay servers are not reliable.
+
+---
+
+## Run the project
+
+You need Node.js 18 or newer.
+
+```bash
+npm install
+npm run dev       # open http://127.0.0.1:5173
+npm run build     # production build in dist/
+npm run preview   # serve the production build on http://127.0.0.1:4173
+```
+
+### Test with your own PeerJS server (optional)
+
+For development and testing, you can point the app to your own PeerJS server:
+
+```
+http://127.0.0.1:5173/?peerserver=127.0.0.1:9000
+```
+
+Without this setting, the app uses the free public PeerJS cloud server.
+
+---
+
+## Project docs
+
+See [process.md](./process.md) for the full tech stack, architecture, online protocol, and file structure.
+
+---
+
+## Credits
+
+This is a non-commercial fan clone built for learning. The original game design and art belong to their creators. The code here is a browser rebuild with an added online mode.

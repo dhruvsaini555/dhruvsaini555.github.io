@@ -189,6 +189,7 @@ class GameEngine {
     this.listeners = new Set();
     this._timer = null;
     this._locked = false;
+    this.manual = false; // online host: no automatic timers
     this.eventDeck = [];
     this.events = [];
     this.playerOrder = [];
@@ -639,6 +640,7 @@ class GameEngine {
   }
   startTimer(seconds) {
     this.clearTimer();
+    if (this.manual) return;
     this.screenLimit = seconds;
     this.deadline = Date.now() + seconds * 1000;
     const screen = this.state.screen;
@@ -648,6 +650,7 @@ class GameEngine {
   }
   startWaiting(seconds) {
     this.clearTimer();
+    if (this.manual) return;
     this.waitingDeadline = Date.now() + seconds * 1000;
     this._timer = setTimeout(() => {
       if (this.state.screen === 'waiting') this.continue();
