@@ -1,0 +1,403 @@
+/* ================= generic event screen ================= */
+.evt-screen {
+  padding: 0;
+}
+.evt-instructions {
+  position: absolute;
+  top: 128px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-0.5deg);
+  width: 940px;
+  padding: 24px 34px 28px;
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 43px;
+  line-height: 1.08;
+  text-align: center;
+  z-index: 9;
+  white-space: pre-line;
+  animation: cardIn 0.3s cubic-bezier(0.2, 0.8, 0.25, 1.08) both;
+}
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px) rotate(1.5deg) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) rotate(-0.5deg);
+  }
+}
+.evt-instructions--picker {
+  top: 112px;
+  font-size: 40px;
+  width: 950px;
+  padding: 22px 32px 26px;
+}
+.evt-instructions--target {
+  top: 214px;
+  font-size: 40px;
+  width: 920px;
+}
+.evt-instructions--long {
+  top: 168px;
+  font-size: 41px;
+  width: 910px;
+}
+.evt-instructions--glitch {
+  top: 430px;
+  font-size: 43px;
+  width: 920px;
+  transform: translateX(-50%) rotate(1deg);
+  animation: none;
+}
+.evt-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 494px;
+  transform: translateX(-50%) rotate(-1deg);
+  width: 940px;
+  padding: 14px 24px 17px;
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.06;
+  text-align: center;
+  z-index: 8;
+  box-shadow: 9px 9px 0 var(--shadow);
+  white-space: pre-line;
+  animation: fadeIn 0.35s ease 0.15s both;
+}
+.evt-emblem {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.6deg);
+  object-fit: contain;
+  filter: drop-shadow(16px 16px 0 var(--shadow));
+  z-index: 4;
+  pointer-events: none;
+  animation: emblemIn 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+/* ================= choice buttons (Defect / Shield) ================= */
+.choice-buttons {
+  position: absolute;
+  top: 1000px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  z-index: 9;
+  animation: fadeIn 0.25s ease both;
+}
+.choice-btn {
+  position: relative;
+  height: 144px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: pickIn 0.3s cubic-bezier(0.2, 0.85, 0.3, 1.1) both;
+}
+.choice-btn-shadow {
+  position: absolute;
+  inset: 0;
+  background: var(--shadow);
+  transform: translate(12px, 12px);
+  border-radius: 6px;
+}
+.choice-btn-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--header);
+  font-size: 72px;
+  border-radius: 6px;
+  transition: transform 0.08s ease, background 0.1s ease, color 0.1s ease;
+  padding: 6px 16px 12px;
+  text-align: center;
+  line-height: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.choice-btn.is-selected .choice-btn-card {
+  background: var(--brown);
+  color: #f6efda;
+  transform: translate(5px, 5px);
+}
+.choice-btn.is-selected .choice-btn-shadow {
+  transform: translate(7px, 7px);
+}
+.choice-btn:active .choice-btn-card {
+  transform: translate(4px, 4px);
+}
+.choice-btn.is-selected:active .choice-btn-card {
+  transform: translate(6px, 6px);
+}
+
+/* ================= share ================= */
+.share-name {
+  position: absolute;
+  top: 108px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.4deg);
+  font-family: var(--header);
+  font-size: 100px;
+  line-height: 1.08;
+  letter-spacing: 1px;
+  padding: 0 6px 8px;
+  text-shadow: 8px 8px 0 rgba(27, 11, 5, 0.9);
+  color: var(--cream);
+  white-space: nowrap;
+  max-width: 1000px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 6;
+  animation: bannerPop 0.32s ease both;
+}
+.share-works-label {
+  position: absolute;
+  top: 250px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 52px;
+  color: #f6efda;
+  text-shadow: 4px 4px 0 rgba(27, 11, 5, 0.8);
+  z-index: 6;
+  white-space: nowrap;
+}
+.share-emblem {
+  top: 420px;
+  width: 530px;
+  height: 530px;
+}
+.share-instructions {
+  top: 1006px;
+  width: 900px;
+  font-size: 42px;
+}
+
+/* ================= random / flip ================= */
+.random-screen .evt-instructions {
+  top: 210px;
+}
+.random-emblem {
+  top: 700px;
+  width: 560px;
+  height: 560px;
+}
+.flip-screen .evt-instructions {
+  top: 228px;
+}
+.flip-emblem {
+  top: 725px;
+  width: 540px;
+  height: 540px;
+  transform: translateX(-50%) rotate(1.8deg);
+}
+
+/* ================= strain ================= */
+.strain-mark {
+  position: absolute;
+  top: 790px;
+  left: 50%;
+  transform: translateX(-50%) rotate(2deg);
+  z-index: 5;
+  animation: emblemIn 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.strain-mark img {
+  width: 360px;
+  height: 360px;
+  object-fit: contain;
+  filter: drop-shadow(14px 14px 0 var(--shadow));
+  opacity: 0.92;
+}
+
+/* ================= target (grudge / infatuation) ================= */
+.target-card {
+  position: absolute;
+  top: 760px;
+  left: 50%;
+  transform: translateX(-50%) rotate(1.2deg);
+  width: 880px;
+  padding: 18px 26px 26px;
+  text-align: center;
+  z-index: 6;
+  animation: cardIn 0.32s cubic-bezier(0.2, 0.8, 0.25, 1.08) both;
+}
+.target-label {
+  font-family: var(--header);
+  font-size: 40px;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+.target-name {
+  font-family: var(--header);
+  font-size: 104px;
+  line-height: 1;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+
+/* ================= two friends ================= */
+.two-screen .evt-instructions {
+  top: 178px;
+  font-size: 42px;
+}
+.pair-label {
+  position: absolute;
+  top: 752px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 44px;
+  color: #f6efda;
+  text-shadow: 3px 3px 0 rgba(27, 11, 5, 0.7);
+  text-align: center;
+  white-space: nowrap;
+  z-index: 6;
+}
+.pair-card {
+  position: absolute;
+  top: 852px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.2deg);
+  width: 860px;
+  padding: 26px 30px 34px;
+  z-index: 6;
+  text-align: center;
+  animation: cardIn 0.32s cubic-bezier(0.2, 0.8, 0.25, 1.08) both;
+}
+.pair-names {
+  font-family: var(--header);
+  font-size: 90px;
+  line-height: 1.08;
+  white-space: pre-line;
+  letter-spacing: 2px;
+  overflow-wrap: anywhere;
+}
+
+/* ================= defect ================= */
+.defect-screen .evt-instructions {
+  top: 118px;
+  font-size: 40px;
+  width: 900px;
+}
+.defect-emblem {
+  top: 590px;
+  width: 380px;
+  height: 380px;
+  transform: translateX(-50%) rotate(-1.4deg);
+}
+.defect-emblem--alone {
+  top: 700px;
+  width: 480px;
+  height: 480px;
+}
+
+/* ================= choose vote shield ================= */
+.shield-screen .evt-instructions {
+  top: 136px;
+  width: 900px;
+  font-size: 41px;
+}
+.shield-screen .choice-buttons {
+  top: 690px;
+  width: 820px;
+  gap: 34px;
+}
+.shield-screen .choice-btn {
+  height: 174px;
+}
+.shield-screen .choice-btn-card {
+  font-size: 88px;
+}
+
+/* ================= result screens ================= */
+.result-screen .evt-instructions--target {
+  top: 232px;
+  font-size: 42px;
+}
+.result-emblem {
+  top: 760px;
+  width: 520px;
+  height: 520px;
+}
+.result-emblem--undercover {
+  top: 715px;
+  width: 560px;
+  height: 560px;
+}
+
+/* ================= info for two results ================= */
+.two-result-screen .evt-instructions {
+  top: 186px;
+  font-size: 40px;
+  width: 900px;
+}
+.two-big-target {
+  position: absolute;
+  top: 472px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.5deg);
+  font-family: var(--header);
+  font-size: 96px;
+  color: var(--cream);
+  text-shadow: 8px 8px 0 var(--shadow);
+  white-space: nowrap;
+  max-width: 1000px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 6;
+}
+.two-works-label {
+  position: absolute;
+  top: 592px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 50px;
+  color: #f6efda;
+  text-shadow: 4px 4px 0 rgba(27, 11, 5, 0.75);
+  z-index: 6;
+  white-space: nowrap;
+}
+.two-result-emblem {
+  top: 700px;
+  width: 520px;
+  height: 520px;
+  transform: translateX(-50%) rotate(1.5deg);
+}
+
+/* ================= vote ================= */
+.vote-screen .evt-instructions--vote {
+  top: 108px;
+  font-size: 38px;
+  width: 944px;
+  padding: 20px 30px 24px;
+}
+.vote-screen .picker-grid {
+  top: 458px;
+}
+.defector-image {
+  position: absolute;
+  top: 420px;
+  left: 50%;
+  transform: translateX(-50%) rotate(1.6deg);
+  width: 600px;
+  height: 600px;
+  object-fit: contain;
+  filter: drop-shadow(16px 16px 0 var(--shadow));
+  animation: emblemIn 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}

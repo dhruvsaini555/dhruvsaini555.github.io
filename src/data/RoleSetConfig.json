@@ -1,0 +1,25 @@
+[
+ {
+  "ID": "Free",
+  "Name": "Free Roles",
+  "IsFree": 1,
+  "IsPack": 1,
+  "Roles": [
+   "NormalBlue",
+   "NormalRed"
+  ]
+ },
+ {
+  "ID": "Pack01",
+  "Name": "Basic Roles",
+  "IsPack": 1,
+  "Roles": [
+   "FakeBlue",
+   "FakeRed",
+   "LyingBlue",
+   "LyingRed",
+   "LoyalBlue",
+   "LoyalRed"
+  ]
+ }
+]

@@ -1,0 +1,90 @@
+[
+ {
+  "ID": "Free",
+  "Name": "Base Operations",
+  "IsPack": 1,
+  "IsFree": 1,
+  "Events": [
+   "Grudge",
+   "Infatuation",
+   "Share",
+   "Detector",
+   "Strain",
+   "Flip",
+   "HiddenOneRandom",
+   "TwoFriends",
+   "OneOfTwo",
+   "OneRandom"
+  ]
+ },
+ {
+  "ID": "Pack01",
+  "Name": "Deep Cover",
+  "IsPack": 1,
+  "Events": [
+   "Defect",
+   "Undercover",
+   "InfoForTwo",
+   "ChooseVoteShield",
+   "Swap"
+  ]
+ },
+ {
+  "ID": "Beginner",
+  "Name": "Beginner Game",
+  "IsPreset": 1,
+  "Events": [
+   "Grudge",
+   "Infatuation",
+   "Share",
+   "Detector",
+   "Strain",
+   "Flip",
+   "HiddenOneRandom",
+   "TwoFriends",
+   "OneOfTwo",
+   "OneRandom"
+  ]
+ },
+ {
+  "ID": "All",
+  "Name": "Full Game",
+  "IsPreset": 1,
+  "All": 1
+ },
+ {
+  "ID": "NoSwap",
+  "Name": "No Swaps",
+  "IsPreset": 1,
+  "Events": [
+   "Grudge",
+   "Infatuation",
+   "Share",
+   "Detector",
+   "Strain",
+   "HiddenOneRandom",
+   "TwoFriends",
+   "OneOfTwo",
+   "OneRandom",
+   "InfoForTwo",
+   "ChooseVoteShield"
+  ]
+ },
+ {
+  "ID": "NoHidden",
+  "Name": "No Hidden Agendas",
+  "IsPreset": 1,
+  "Events": [
+   "Share",
+   "Detector",
+   "Swap",
+   "TwoFriends",
+   "OneOfTwo",
+   "OneRandom",
+   "Defect",
+   "Undercover",
+   "InfoForTwo",
+   "ChooseVoteShield"
+  ]
+ }
+]

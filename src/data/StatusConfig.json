@@ -1,0 +1,124 @@
+[
+ {
+  "ID": "DefaultBlue",
+  "WinCondition": "Wins if a VIRUS agent is imprisoned."
+ },
+ {
+  "ID": "DefaultRed",
+  "WinCondition": "Wins if a VIRUS agent is NOT imprisoned."
+ },
+ {
+  "ID": "Dead",
+  "Name": "Imprisoned",
+  "Description": "The agent was imprisoned."
+ },
+ {
+  "ID": "Strain",
+  "Name": "Scapegoat",
+  "WinCondition": "Wanted to be imprisoned.",
+  "Description": "The agent got a special activation from up top and could only win if they were imprisoned."
+ },
+ {
+  "ID": "Infected",
+  "Name": "Sleeper Agent",
+  "FlipFaction": 1,
+  "Description": "The agent turned coat and started working for VIRUS."
+ },
+ {
+  "ID": "Cured",
+  "Name": "Sleeper Agent",
+  "FlipFaction": 1,
+  "Description": "The agent was activated as a sleeper agent and started working for the Service."
+ },
+ {
+  "ID": "Injection",
+  "Name": "Recruited",
+  "FlipFaction": 1,
+  "Description": "The agent was recruited by another agent and joined their agency if they weren't in it already."
+ },
+ {
+  "ID": "Swap",
+  "Name": "Swapped",
+  "Description": "The agent secretly swapped agencies with another player indicated with the same icon.",
+  "FlipFaction": 1
+ },
+ {
+  "ID": "SwapTarget",
+  "Name": "Swapped",
+  "FlipFaction": 1,
+  "DoNotDisplay": 1,
+  "ReferTo": "Swap"
+ },
+ {
+  "ID": "Grudge",
+  "Name": "Grudge",
+  "WinCondition": "Wanted $TARGET$ to be imprisoned.",
+  "Description": "The agent was filled with such hatred towards another agent that they could only win if the target of their dislike was imprisoned."
+ },
+ {
+  "ID": "GrudgeTarget",
+  "Name": "Object of a Grudge",
+  "Description": "The agent was disliked with a passion by another agent. They could only win if this agent was imprisoned."
+ },
+ {
+  "ID": "Infatuation",
+  "Name": "Infatuation",
+  "WinCondition": "Wanted $TARGET$ to win.",
+  "Description": "The agent was in love and could only win if the agent of their desire won."
+ },
+ {
+  "ID": "InfatuationTarget",
+  "Name": "Object of Infatuation",
+  "Description": "The agent was the object of another agents infatuation who could only win if this agent won."
+ },
+ {
+  "ID": "Undercover",
+  "Name": "In too deep",
+  "FlipFaction": 1,
+  "Description": "The agent followed a VIRUS agent deep undercover and joined their cause."
+ },
+ {
+  "ID": "FakeRed",
+  "Name": "Triple Agent",
+  "Description": "The agent was a Triple Agent. The VIRUS agents saw them as a part of their team when they were not."
+ },
+ {
+  "ID": "FakeBlue",
+  "Name": "Rogue Agent",
+  "Description": "The agent was a Rogue Agent. The other VIRUS agents did not see them on their list of VIRUS agents."
+ },
+ {
+  "ID": "LoyalRed",
+  "Name": "VIRUS Loyalist"
+ },
+ {
+  "ID": "LoyalBlue",
+  "Name": "Service Loyalist"
+ },
+ {
+  "ID": "Loyal",
+  "Name": "Loyalist",
+  "Description": "The agent was a loyalist. Whenever someone tried to change their agency the whole operation was cancelled."
+ },
+ {
+  "ID": "LyingRed",
+  "Name": "Deep Cover Agent",
+  "Description": "The agent was operating under deep cover. Anytime someone tried to check their status they saw them as a Service agent."
+ },
+ {
+  "ID": "LyingBlue",
+  "Name": "Suspicious Agent",
+  "Description": "The agent's past included some ties to suspicious figures. Anytime someone tried to check their status they saw them as a VIRUS agent."
+ },
+ {
+  "ID": "RedDefector",
+  "Name": "VIRUS Defector",
+  "WinCondition": "Loses if voted for by VIRUS.",
+  "Description": "Despite the risks, the agent decided to defect from VIRUS and start working for the Service. If they got at least one vote from another VIRUS agent they lost."
+ },
+ {
+  "ID": "BlueDefector",
+  "Name": "Service Defector",
+  "Description": "Despite the risks, the agent decided to defect from The Service and become a double agent for VIRUS. They did not get to vote in the Accusation Phase."
+ }
+]

@@ -1,0 +1,138 @@
+[
+ {
+  "ID": "Swap",
+  "TimeLimit": 1,
+  "MinPlayers": 5,
+  "Name": "Spy Transfer",
+  "Description": "$PLAYER$ must choose another agent and secretly swap agencies with them. They each now work for the agency the other used to work for.",
+  "Instructions": "Choose an agent. You will now work for the agency they used to work for."
+ },
+ {
+  "ID": "Share",
+  "Name": "Confession",
+  "Description": "$PLAYER$ must show one (and only one) other agent which agency they work for.",
+  "Instructions": "You must share your agency by showing this screen to one and only one other agent.",
+  "AboveLogoText": "$PLAYER$ works for:"
+ },
+ {
+  "ID": "Detector",
+  "TimeLimit": 1,
+  "MinPlayers": 4,
+  "Name": "Secret Intel",
+  "Description": "$PLAYER$ must choose two agents. The intel will reveal if either of them is a VIRUS agent.",
+  "Instructions": "Choose two agents. Your contact will reveal if either of them is a VIRUS agent.",
+  "ResultsMI6": "The intel reveals that both agents are loyal to The Service",
+  "ResultsKGB": "The intel reveals that at least one of them is a VIRUS agent!"
+ },
+ {
+  "ID": "Strain",
+  "Category": 1,
+  "Hidden": 1,
+  "Name": "Operation:\nScapegoat",
+  "Instructions": "You now win if and only if you yourself are imprisoned. Try to trick the other agents into voting for you in the accusation phase.\n\nIf you succeed The Service and VIRUS agents lose. Your agency is still the same.",
+  "Description": "$PLAYER$ gets special orders from the top. They now win if and only if they are imprisoned in which case The Service and the VIRUS agents all lose. They still officially work for the same side."
+ },
+ {
+  "ID": "Grudge",
+  "Category": 1,
+  "Hidden": 1,
+  "Name": "Grudge",
+  "Instructions": "You now win if and only if $TARGET$ is imprisoned.\n\nJust look at $TARGET$'s ugly face. Nothing matters except their utter humiliation!",
+  "TargetText": "You hate:",
+  "Description": "$PLAYER$ has a grudge against someone. They now win if and only if their target is imprisoned."
+ },
+ {
+  "ID": "Infatuation",
+  "Category": 1,
+  "Hidden": 1,
+  "Name": "Infatuation",
+  "Instructions": "You now win if and only if $TARGET$ wins at the end of the round.\n\nYou have fallen madly in love with $TARGET$. Their happiness is the only thing that matters.",
+  "TargetText": "The object of your affection is:",
+  "Description": "$PLAYER$ falls madly in love with someone. They now win if and only if the object of their affection wins."
+ },
+ {
+  "ID": "Flip",
+  "Hidden": 1,
+  "MinPlayers": 5,
+  "Name": "Sleeper Agent",
+  "NewTeam": "You finally receive your activation code. You now work for:",
+  "NotSoNewTeam": "Although you recently flipped sides you are now flipping back to work for:",
+  "BlueMessage": "Turns out you worked for The Service all along.",
+  "RedMessage": "Turns out you were a double agent all along.",
+  "LoyalMessage": "You receive an activation message but your loyalty to your adoptive country is unwavering.",
+  "Description": "$PLAYER$ switches sides: If they were working for The Service, they are now a VIRUS agent and vice versa."
+ },
+ {
+  "ID": "HiddenOneRandom",
+  "Hidden": 1,
+  "Name": "Secret Tip",
+  "Instructions": "You get a strange phone call. It reveals that $TARGET$ works for:",
+  "Description": "$PLAYER$ gets information about the agency of one other agent."
+ },
+ {
+  "ID": "OneRandom",
+  "TimeLimit": 1,
+  "Name": "Anonymous Tip",
+  "Description": "$PLAYER$'s source knows the agency of one other agent and reveals it to them.",
+  "Instructions": "After meeting your source at a very remote location, they finally spill the beans. You now know that $TARGET$ works for:"
+ },
+ {
+  "ID": "OneOfTwo",
+  "TimeLimit": 1,
+  "MinPlayers": 4,
+  "Name": "Danish Intelligence",
+  "Description": "$PLAYER$ intercepts a transmission with two names: one is a VIRUS agent and the other is not.",
+  "Instructions": "The transmission names $TARGET$ and $TARGET2$. One of them is a VIRUS agent and the other is not. Too bad you aren't good enough at Danish to know who is on what team.",
+  "RememberText": "One of the names is yours, you'd better find two other agents to blame this on.",
+  "AllSameTeam": "Hold on. According to this all agents are currently working for the same faction. But which one?",
+  "AllSameTeamTarget": "Værsgo!"
+ },
+ {
+  "ID": "TwoFriends",
+  "TimeLimit": 1,
+  "MinPlayers": 5,
+  "Name": "Old Photographs",
+  "Description": "$PLAYER$ found evidence that shows them the names of two agents that were working for the same agency at the start.",
+  "Instructions": "The photos show that $TARGET$ and $TARGET2$ worked for the same agency at the start.",
+  "AltInstructions": "The photos show without a doubt that you and $TARGET$ worked for the same agency at the start."
+ },
+ {
+  "ID": "Undercover",
+  "TimeLimit": 1,
+  "MinPlayers": 5,
+  "Name": "Deep Undercover",
+  "Description": "$PLAYER$ picks one agent to discover their true agency. If they turn out to be a VIRUS agent, $player$ will join their cause.",
+  "Instructions": "Pick an agent and discover their identity. If they are a VIRUS agent, you will join their cause, otherwise you stay in the same agency.",
+  "ResultsMI6": "You now know that $TARGET$ is working for:",
+  "ResultsKGB": "You now know that $TARGET$ is a VIRUS agent. If you weren't before, you are now working for:",
+  "ResultsLying": "Even after following $TARGET$ for a while you can't conclusively say who they really work for. You only know that they are either a deep cover VIRUS agent or a very supicious Service agent."
+ },
+ {
+  "ID": "InfoForTwo",
+  "TimeLimit": 2,
+  "Name": "Unfortunate Encounter",
+  "Description": "$PLAYER$ picks one agent. They will both look at and see whether both or either of them work for VIRUS.",
+  "Instructions": "Pick a player and the two of you will see if at least one of you is part of VIRUS.",
+  "ExtraInstructions": "You must share this screen with $TARGET$.",
+  "both": "Both of you",
+  "work": "work for:",
+  "oneRed": "One of you",
+  "works": "works for:"
+ },
+ {
+  "ID": "ChooseVoteShield",
+  "MinEventOrder": 2,
+  "TimeLimit": 1,
+  "Name": "Incriminating Evidence",
+  "Description": "$PLAYER$ must choose another player who will either add one vote against $player$ or shield $PLAYER$ from a single vote in the accusation phase.",
+  "Instructions": "$PLAYER$ must pass the device to another player!\nThat player chooses whether $PLAYER$ gets an extra vote against them or is shielded from one vote."
+ },
+ {
+  "ID": "Defect",
+  "Name": "Defector",
+  "Description": "$PLAYER$ may defect and join the other team. A VIRUS defector loses if any other VIRUS agent votes for them. A Service defector can't vote.",
+  "InstructionsLoyalist": "You are too true to the cause of your agency to even consider defecting.",
+  "InstructionsRED": "You are currently working for VIRUS. Defecting is risky: You lose immediately if one other VIRUS agent votes for you.",
+  "InstructionsBLUE": "You are currently working for The Service. Defecting comes at a cost: You won't get to vote in the accusation phase."
+ }
+]

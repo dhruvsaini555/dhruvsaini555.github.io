@@ -1,0 +1,58 @@
+[
+ {
+  "ID": "NormalBlue",
+  "Name": "Service Agent",
+  "Faction": "Blue",
+  "Instructions": "Your mission is to find and imprison the double agent among you. Be warned, there might be more than one.",
+  "Basic": 1
+ },
+ {
+  "ID": "NormalRed",
+  "Name": "VIRUS Agent",
+  "Faction": "Red",
+  "Instructions": "Your mission is to keep your cover and get the MI6 to imprison one of their own.",
+  "Basic": 1
+ },
+ {
+  "ID": "FakeBlue",
+  "Name": "Rogue Agent",
+  "Faction": "Red",
+  "Special": "You are a Rogue Agent. The other VIRUS agents do not know that you are a double agent.",
+  "Score": 0.5
+ },
+ {
+  "ID": "FakeRed",
+  "Name": "Triple Agent",
+  "Faction": "Blue",
+  "Special": "You are a Triple Agent. The VIRUS double agents think you are on their side but you are actually working for The Service.",
+  "Score": 0.5
+ },
+ {
+  "ID": "LyingRed",
+  "Name": "Deep Cover Agent",
+  "Faction": "Red",
+  "Special": "You are operating under deep cover. Anytime someone tries to check your status they will see you as a Service agent.",
+  "Score": -0.5
+ },
+ {
+  "ID": "LyingBlue",
+  "Name": "Suspicious Agent",
+  "Faction": "Blue",
+  "Special": "Your past includes some ties to suspicious figures. Anytime someone tries to check your status they will see you as a VIRUS agent.",
+  "Score": -0.5
+ },
+ {
+  "ID": "LoyalBlue",
+  "Name": "Service Loyalist",
+  "Faction": "Blue",
+  "Special": "You are a die-hard loyalist. Any operation that attempts to change your team from a Service agent will be cancelled.",
+  "Score": 0.5
+ },
+ {
+  "ID": "LoyalRed",
+  "Name": "VIRUS Loyalist",
+  "Faction": "Red",
+  "Special": "You are a die-hard loyalist. Any operation that attempts to change your team from a VIRUS agent will be cancelled.",
+  "Score": -0.5
+ }
+]
