@@ -134,6 +134,60 @@ In the online lobby, the host can open **Game Settings** on the room screen. Fro
 
 Local play has the same **Game Settings** button on the register screen, with the same roles and operations choices. Choices are saved in the browser and carried into the game.
 
+### Special roles
+
+These roles can be added or removed in Custom mode:
+
+- **Rogue Agent (Fake Blue)** — a VIRUS agent. The other VIRUS agents do not know you are a double agent.
+- **Triple Agent (Fake Red)** — on the blue team. The VIRUS double agents think you are on their side, but you actually work for The Service.
+- **Deep Cover Agent (Lying Red)** — a VIRUS agent. If someone checks your status, they see you as a Service agent.
+- **Suspicious Agent (Lying Blue)** — on the blue team. If someone checks your status, they see you as a VIRUS agent.
+- **Service Loyalist (Loyal Blue)** — on the blue team. Any operation that tries to swap you to the VIRUS team is cancelled.
+- **VIRUS Loyalist (Loyal Red)** — a VIRUS agent. Any operation that tries to swap you to the Service team is cancelled.
+
+The two basic roles are always in play:
+
+- **Service Agent (Normal Blue)** — on the blue team.
+- **VIRUS Agent (Normal Red)** — on the red team.
+
+### Operations
+
+Each player plays one secret operation per round. Here are the operations available:
+
+- **Spy Transfer (Swap)** — choose one other agent and secretly swap agencies with them. You each now work for the agency the other used to work for.
+- **Confession (Share)** — show your agency to one other agent. You must show it to exactly one other agent.
+- **Secret Intel (Detector)** — choose two agents. The intel reveals if either of them is a VIRUS agent.
+- **Operation: Scapegoat (Strain)** — hidden operation. You now win only if you are the one imprisoned. If you succeed, both teams lose.
+- **Grudge** — hidden operation. You now win only if your chosen target is imprisoned.
+- **Infatuation** — hidden operation. You now win only if your chosen target wins.
+- **Sleeper Agent (Flip)** — hidden operation. You switch sides (Service becomes VIRUS, VIRUS becomes Service).
+- **Secret Tip (Hidden One Random)** — hidden operation. You learn the agency of one other agent.
+- **Anonymous Tip (One Random)** — you learn the agency of one other agent.
+- **Danish Intelligence (One Of Two)** — you are shown two names. One is VIRUS and the other is not. You must work out which is which.
+- **Old Photographs (Two Friends)** — you learn that two agents worked for the same agency at the start.
+- **Deep Undercover (Undercover)** — you pick one agent and discover their true agency. If they are VIRUS, you join their cause.
+- **Unfortunate Encounter (Info For Two)** — you pick one agent and the two of you see whether either of you is VIRUS.
+- **Incriminating Evidence (Choose Vote Shield)** — you pass the device to another player, who chooses to give you an extra vote against you or shield you from one vote.
+- **Defector (Defect)** — you may defect to the other team. A VIRUS defector loses if another VIRUS agent votes for them. A Service defector cannot vote.
+
+The operations packs add more:
+
+- **Base Operations** — the 10 operations above (Spy Transfer through Ancient Photographs and Incriminating Evidence is included, Defector is included too). This is the free set.
+- **Deep Cover** — adds Defect, Deep Undercover, Unfortunate Encounter, Incriminating Evidence, and Spy Transfer deeper variations. (The Deep Cover Pack in the app adds more operations; this clone includes its operations in the full game preset.)
+
+The available presets in the lobby are:
+
+- **Beginner Game** — a smaller set of operations, good for a first game.
+- **Full Game** — all operations.
+- **No Swaps** — all operations except Spy Transfer.
+- **No Hidden Agendas** — only operations that are not hidden.
+
+### The Confession operation online
+
+Confession asks the active player to show their agency to one other agent. In the online lobby, that player sees a **Show to...** picker with every other player in the room. They choose one of the other players and confirm. The chosen player then sees the confession screen.
+
+This keeps the same rule as the original game: one agent is shown, in secret, and the host does not reveal who was picked.
+
 ---
 
 ## Project docs
