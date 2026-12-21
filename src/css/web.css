@@ -331,6 +331,7 @@
 }
 .web-shell .o-lobby-count {
   font-size: 22px;
+  margin-top: 6px;
 }
 .web-shell .o-player-list {
   width: 100%;
@@ -364,6 +365,7 @@
   font-size: 16px;
   padding: 6px 12px 7px;
   max-width: 680px;
+  margin-top: 6px;
 }
 
 /* ---------------- briefing ---------------- */
