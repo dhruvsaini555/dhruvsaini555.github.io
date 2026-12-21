@@ -122,6 +122,20 @@ All asset paths are relative, so the site works at a user site (`https://<name>.
 
 ---
 
+## Game settings (online and local)
+
+In the online lobby, the host can open **Game Settings** on the room screen. From there:
+
+- Choose a role mode: **Off**, **Balanced** (special roles assigned automatically), or **Custom** (pick which special roles to keep).
+- In Custom mode, keep or remove individual special roles. Basic agents (Service Agent and VIRUS Agent) are always in play.
+- Pick an operations preset (Beginner Game, Full Game, No Swaps, No Hidden Agendas) or turn individual operations on and off.
+- Other players see a live summary of the host's choices but cannot change them.
+- The host can only start when there are 5 or more players **and** at least one enabled operation per player.
+
+Local play has the same **Game Settings** button on the register screen, with the same roles and operations choices. Choices are saved in the browser and carried into the game.
+
+---
+
 ## Project docs
 
 See [process.md](./process.md) for the full tech stack, architecture, online protocol, and file structure.

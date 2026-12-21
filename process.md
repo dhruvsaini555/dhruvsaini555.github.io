@@ -76,14 +76,7 @@ webapp/
     ├── ui.jsx                 Shared UI: Block, Heading, ProgressBanner, tags, HoldFinger, ScreenTimer, asset helpers.
     ├── audio.js               Sound effects map and unlock logic.
     ├── styles.css             Imports the CSS files in order.
-    ├── data/
-    │   ├── EventConfig.json   15 operations: names, public descriptions, instructions, results, tips.
-    │   ├── EventSetConfig.json Event presets.
-    │   ├── RoleConfig.json    8 roles: NormalBlue/Red and special roles.
-    │   ├── RoleSetConfig.json  Role presets.
-    │   ├── StatusConfig.json  23 statuses with win conditions and faction flips.
-    │   ├── TeamConfig.json    Red team count per player count.
-    │   └── strings.json       All UI and game text (with $PLACEHOLDER$ variables).
+    ├── settings.jsx           Shared Game Settings panel for online lobby and local register.
     └── css/
         ├── base.css           Reset, colors, stage scaling, shared blocks, headings, fingerprint dock, timers.
         ├── screens.css        Title, register, briefing, role, event start, description, waiting screens.
@@ -92,10 +85,11 @@ webapp/
         ├── menus.css          Mobile drawers and side panels.
         ├── desktop.css        Two-column laptop layout: stage + side panel, side tabs.
         ├── online.css         Landing page and all online screens (portrait stage + phone layout).
+        ├── settings.css       Shared Game Settings panel (roles/operations) for online and local.
         └── web.css            Wide-screen browser layout for the landing page and online screens.
 ```
 
-Line counts (approximate): `engine.js` 1.36k, `onlineHost.js` 0.83k, `online.jsx` 1.56k, `screens.jsx` 0.38k, `events.jsx` 0.35k, `results.jsx` 0.55k, `menus.jsx` 0.52k, `ui.jsx` 0.22k, CSS about 4.6k lines in total.
+Line counts (approximate): `engine.js` 1.36k, `onlineHost.js` 0.83k, `online.jsx` 1.56k, `screens.jsx` 0.38k, `events.jsx` 0.35k, `results.jsx` 0.55k, `menus.jsx` 0.52k, `ui.jsx` 0.22k, `settings.jsx` 0.32k, CSS about 4.9k lines in total.
 
 ---
 
@@ -104,6 +98,7 @@ Line counts (approximate): `engine.js` 1.36k, `onlineHost.js` 0.83k, `online.jsx
 `engine.js` exports `engine` (one shared `GameEngine` instance), the `Player` class, `S` (strings), and the JSON data arrays.
 
 ### Main state
+
 - `players` — `Player` objects with name, faction, apparent faction, win conditions, status tags, status targets, protected votes, and assigned events.
 - `save` — persisted preferences and stats in `localStorage`.
 - `eventData`, `roleData` — copies of the JSON config with the `Banned` flag applied.
@@ -112,6 +107,7 @@ Line counts (approximate): `engine.js` 1.36k, `onlineHost.js` 0.83k, `online.jsx
 - `manual` — when true, `startTimer()` and `startWaiting()` do not schedule timeouts. The online host sets this.
 
 ### Important methods
+
 - `seedDNAOneShot()` — resets players, assigns factions (red count from `TeamConfig`), assigns roles according to role mode (Off / Balanced / Custom), resets votes and decks, and saves stats.
 - `initializeEventQueue()`, `popNewActivePlayer()`, `rollEventForActivePlayer()` — build the order of operations and give each player one valid event.
 - `open(screen)` — the screen state machine. Clears timers and transient data, then calls `handleOpen(screen)` to prepare that screen.
@@ -122,6 +118,7 @@ Line counts (approximate): `engine.js` 1.36k, `onlineHost.js` 0.83k, `online.jsx
 - `continue()` — local mode only: advances when the fingerprint button is held.
 
 ### Data files
+
 All content lives in `src/data/*.json`. Add or edit an operation in `EventConfig.json` and its text in `strings.json`. No code change is needed unless you add a new kind of interaction.
 
 ---
@@ -142,10 +139,12 @@ Local flow: `title → register → briefing → roleGuard → role → roleGuar
 ## 6. Online mode
 
 ### 6.1 Roles in a room
+
 - **Host** — first player. Runs `OnlineHost` and the engine. Also plays as a normal player.
 - **Guests** — connect to the host through PeerJS. They send actions and render the views they receive.
 
 ### 6.2 Connection and room codes
+
 - A room code is 4 characters from an alphabet without confusing letters (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`).
 - The host's PeerJS id is `trplagt-v1-` + the lowercase code, so a code maps to exactly one room.
 - If the public server says the id is taken, the host retries with a new code (up to 5 times).
@@ -156,6 +155,7 @@ Local flow: `title → register → briefing → roleGuard → role → roleGuar
 ### 6.3 Messages
 
 Host → guest:
+
 | Message | Meaning |
 | --- | --- |
 | `{ t: "ping" }` | Heartbeat, sent every 2 s. |
@@ -163,13 +163,14 @@ Host → guest:
 | `{ t: "reject", error }` | Join refused (full room, duplicate name, game started). |
 
 Guest → host:
+
 | Message | Meaning |
 | --- | --- |
 | `{ t: "join", name }` | Join request. |
 | `{ t: "pong" }` | Heartbeat reply. |
 | `{ t: "action", action, data }` | Player action (see below). |
 
-Actions: `ready`, `submitEvent`, `continueResult`, `vote`, plus host-only `start` and `playAgain`.
+Actions: `ready`, `submitEvent`, `continueResult`, `vote`, host-only `start` and `playAgain`, and host-only lobby settings `setRoleMode`, `toggleRole`, `setAllRoles`, `toggleEvent`, `eventPreset`.
 
 ### 6.4 Phases in `OnlineHost`
 
@@ -190,13 +191,31 @@ Actions: `ready`, `submitEvent`, `continueResult`, `vote`, plus host-only `start
 Order of operations is decided at start with `initializeEventQueue()`. For each player the host pops them from the queue and rolls their event, so `engine.playerOrder` holds the play order.
 
 ### 6.5 Private views
+
 `OnlineHost.buildView(playerId)` returns a plain object with:
+
 - shared fields: `code`, `phase`, `you` (id, name, isHost), `players`, `youReady`, `readyNames`;
-- phase fields: for example `event` only for the active player, `role` only for that player, `result` only for the active player or the public result.
+- phase fields: for example `event` only for the active player, `role` only for that player, `result` only for the active player or the public result;
+- lobby fields: `canStart`, `startHint`, `settings`, `settingsNeeded`.
 
-`broadcast()` in `online.jsx` sets the host's own view from `buildView("host")` and sends `{ t: "view", view: buildView(pid) }` to every connected guest.
+`broadcast()` in `online.jsx` sets the host's own view from `buildView("host")` and sends `{ t: "view", view: buildView(pid) }` to every connected guest. After any host-only lobby setting action the host re-broadcasts the lobby view so guests see the updated summary.
 
-### 6.6 Timers, disconnects, and heartbeats
+### 6.6 Game settings
+
+The online lobby host can open a **Game Settings** panel that shares the same roles and operations controls as the local register menus:
+
+- Roles: **Off**, **Balanced**, or **Custom**. In Custom, each special role has a keep/remove toggle. Basic agents are always in play.
+- Operations: an operations preset (Beginner Game, Full Game, No Swaps, No Hidden Agendas) or per-operation on/off toggles.
+- The host sees `(kept)` role counts and `X of Y` operations in the panel footer, with a warning if enabled operations are fewer than the player count.
+- Guests receive a read-only summary in the lobby, and **can't open or change the panel**.
+- The **START** button is disabled if the room is under 5 players **or** enabled operations are fewer than the player count, with a lobby hint explaining why.
+- When the host starts, `OnlineHost` applies the chosen settings to the engine, seeds the game, rolls events, and then restores the host's saved local preferences so online play does not overwrite them.
+- Online games start with Balanced roles and all operations enabled when the host has not chosen otherwise.
+
+Local plays use the same **Game Settings** button on the register screen; the choices persist in `localStorage` and apply the same way through `engine`.
+
+### 6.7 Timers, disconnects, and heartbeats
+
 - `engine.manual = true` turns off engine timers on the host.
 - Host sends `ping` every 2 s and tracks the last message time of each guest. If a guest is silent for more than 7 s, the host closes that connection and marks the player offline.
   - In a ready phase, offline players are not counted.
@@ -205,12 +224,13 @@ Order of operations is decided at start with `initializeEventQueue()`. For each 
 - Guests run a watchdog. If no message arrives from the host for more than 7 s, they return to the online home screen with "The connection to the host was lost."
 - Names cannot be reused in the same room. Names are trimmed and capitalised.
 
-### 6.7 Online client structure (`src/online.jsx`)
+### 6.8 Online client structure (`src/online.jsx`)
+
 - `LandingScreen` — logo, two big buttons, and a short note.
 - `OnlineApp` — owns the PeerJS peer, host object, connection maps, timers, and all transport logic. Renders `OnlineHome` or `RoomView`.
 - `OnlineHome` — name input, Create a Room, room code input, Join Room, error box, Back to start.
 - `RoomView` — picks the screen for the current phase and adds the top bar (room code and player name).
-- Screens: `LobbyView`, `BriefingView`, `RoleView`, `OpIntroView`, `OpEventView` (`ActiveEvent` handles pick, choice, share, emblem, target, pair, and text modes), `OpResultView`, `DiscussionView`, `VoteTurnView`, `VoteRevealView`, `PlayerResultView`, `EndView`.
+- Screens: `LobbyView`, `BriefingView`, `RoleView`, `OpIntroView`, `OpEventView` (built by `ActiveEvent`, handles pick, choice, share, emblem, target, pair, and text modes), `OpResultView`, `DiscussionView`, `VoteTurnView`, `VoteRevealView`, `PlayerResultView`, `EndView`.
 - `ReadyBar` — shows "x of y ready" and the READY button (or a waiting indicator).
 
 ---
@@ -221,8 +241,9 @@ Order of operations is decided at start with `initializeEventQueue()`. For each 
 - `base.css` defines colors (`--orange`, `--cream`, `--brown`, `--ink`, `--shadow`) and the 1080 × 1920 stage with its paper texture.
 - Local screens reuse the exact positions of the original layout.
 - Online screens use flow layout inside a scroll area (`.o-scroll`) and a fixed bottom bar (`.o-bottom`), with shared classes like `.screen-heading`, `.block`, `.team-card`, `.role-emblem`, `.pr-*` for the player result, and `.end-*` for the end screen.
-- **Wide browser windows** (`width >= 960` and aspect ratio `>= 1.25`): the landing page and online mode render inside `.web-shell` instead of the scaled 1080 × 1920 stage. `web.css` contains all overrides for this: a two-column landing page (logo and figures on the left, buttons on the right), fluid card widths, smaller desktop typography, and a scrollable player-result body. Phones and narrow windows keep the stage layout untouched.
+- **Wide browser windows** (width ≥ 960 and aspect ratio ≥ 1.25): the landing page and online mode render inside `.web-shell` instead of the scaled 1080 × 1920 stage. `web.css` overrides: a two-column landing page, fluid online card widths, smaller desktop typography, a scrollable player-result body, and the Game Settings panel in compact desktop form. Phones and narrow windows keep the stage layout untouched.
 - Local mode on wide screens still uses the stage plus the side panel (`desktop.css`).
+- `settings.css` is shared by the online lobby panel and the local register overlay; it has one set of stage-sized rules and a `.web-shell` block that adapts size and layout.
 
 ---
 
@@ -236,6 +257,7 @@ npm run preview   # http://127.0.0.1:4173
 ```
 
 To test online play without the public server:
+
 1. Install a PeerJS server (for example `npm i peer` in a temp folder).
 2. Start it on port 9000.
 3. Open the app with `?peerserver=127.0.0.1:9000`.
@@ -251,6 +273,7 @@ To test online play without the public server:
 - Online rooms do not use the GitHub server. GitHub Pages only serves the static page files; players still connect peer-to-peer through the free PeerJS cloud server.
 
 ### Things checked during development
+
 - Full 5-player online game with 5 separate browser contexts: lobby → briefing → role → 5 operations → discussion → 5 votes → reveal → player result → end → Play Again (tested at 1366 × 768 desktop and 390 × 844 phone sizes).
 - Landing and online home checked at 1920 × 1080, 1366 × 768, 1280 × 650, 1024 × 768, 390 × 844, and 844 × 390; no element left the viewport and nothing was clipped.
 - Wrong room code and duplicate name error messages.
@@ -259,12 +282,12 @@ To test online play without the public server:
 - Public PeerJS cloud: create room and join.
 - Desktop (1366 × 768) landing, local entry with side panel, and phone (390 × 844) landing.
 - `npm run build` passes.
+- Game settings tested on both local and online: host opens the panel, picks Custom, toggles special roles, picks operation presets, toggles individual operations, verifies the live guest summary and the START disabled state, starts the game, and verifies the resulting roles, event deck, and restored local preferences.
 
 ---
 
 ## 9. Known limits and possible next steps
 
 - A guest who is marked offline stays in the end screen as a normal player but is removed on Play Again.
-- Online rooms always use Balanced roles and enable all operations; host lobby settings for custom roles or banned operations are not exposed yet.
 - Strict NAT networks may need a TURN relay for direct connections.
 - Online mode has no chat or reconnect-to-room feature; if a guest leaves, they join again with a new name.

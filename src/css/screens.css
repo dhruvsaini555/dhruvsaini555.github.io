@@ -96,7 +96,7 @@
 }
 .register-scroll {
   position: absolute;
-  top: 200px;
+  top: 330px;
   left: 0;
   right: 0;
   bottom: 446px;
@@ -223,6 +223,52 @@
   color: #f6efda;
   box-shadow: 10px 10px 0 var(--shadow);
   animation: bannerPop 0.25s ease both;
+}
+
+.register-settings-btn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 194px;
+  margin: 0 auto;
+  width: fit-content;
+  transform: rotate(-0.8deg);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: none;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--header);
+  font-weight: 700;
+  font-size: 38px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  padding: 13px 34px 18px 18px;
+  border-radius: 8px;
+  box-shadow: 9px 9px 0 var(--shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: bannerPop 0.28s ease both;
+}
+.register-settings-btn img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex: none;
+  padding: 8px;
+  background: var(--brown);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+.register-settings-btn:hover {
+  transform: rotate(0deg) translateY(-2px);
+}
+.register-settings-btn:active {
+  transform: translate(5px, 5px);
+  box-shadow: 6px 6px 0 var(--shadow);
 }
 
 /* ================= briefing ================= */

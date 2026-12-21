@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { engine } from './engine';
+import { engine, EVENT_SETS } from './engine';
 import { sfx, unlockAudio } from './audio';
 import { HoldFinger, ScreenTimer, uiImg } from './ui';
 import {
@@ -27,6 +27,7 @@ import {
   EndScreen,
 } from './results';
 import { LandingScreen, OnlineApp } from './online';
+import { GameSettingsPanel } from './settings';
 import {
   OperationsDrawer,
   RolesDrawer,
@@ -37,6 +38,37 @@ import {
 
 const STAGE_W = 1080;
 const STAGE_H = 1920;
+
+function localSettingsData() {
+  const roles = engine.roleData
+    .filter((r) => !r.Basic)
+    .map((r) => ({
+      id: r.ID,
+      name: r.Name,
+      faction: r.Faction,
+      special: r.Special || '',
+      banned: !!r.Banned,
+    }));
+  const events = engine.eventData.map((e) => ({
+    id: e.ID,
+    name: String(e.Name || '').replace(/\n/g, ' ').trim(),
+    hidden: !!e.Hidden,
+    banned: !!e.Banned,
+  }));
+  const allIds = engine.eventData.map((e) => e.ID);
+  return {
+    roleMode: engine.roleSelection,
+    roles,
+    events,
+    presets: EVENT_SETS.filter((s) => s.IsPreset).map((p) => ({
+      id: p.ID,
+      name: p.Name,
+      ids: p.All ? allIds : p.Events || [],
+    })),
+    enabledEvents: events.filter((e) => !e.banned).length,
+    totalEvents: events.length,
+  };
+}
 
 function computeViewport() {
   const vw = window.innerWidth;
@@ -242,6 +274,7 @@ export default function App() {
   const [, setVersion] = useState(0);
   const [appMode, setAppMode] = useState('landing'); // 'landing' | 'online' | 'local'
   const [panel, setPanel] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const vp = useViewport();
   const gestureRef = useRef(false);
   const prevNonceRef = useRef(engine.state.nonce);
@@ -257,9 +290,14 @@ export default function App() {
     if (prevNonceRef.current !== nonce) {
       prevNonceRef.current = nonce;
       setPanel(null);
+      setSettingsOpen(false);
       if (gestureRef.current) sfx('whoosh', 0.16);
     }
   }, [nonce]);
+
+  useEffect(() => {
+    if (appMode !== 'local') setSettingsOpen(false);
+  }, [appMode]);
 
   // First launch: show the "How to play" overview on the register screen.
   useEffect(() => {
@@ -287,6 +325,17 @@ export default function App() {
     return () => window.removeEventListener('ta-open-panel', handler);
   }, []);
 
+  // Local register screen: open the shared Roles & Operations settings.
+  useEffect(() => {
+    const handler = () => {
+      engine.markOverviewSeen();
+      setPanel(null);
+      setSettingsOpen(true);
+    };
+    window.addEventListener('ta-open-settings', handler);
+    return () => window.removeEventListener('ta-open-settings', handler);
+  }, []);
+
   const onFirstGesture = () => {
     if (!gestureRef.current) {
       gestureRef.current = true;
@@ -306,7 +355,7 @@ export default function App() {
   const mode = screen === 'register' ? 'register' : 'game';
   const isRegister = screen === 'register';
   const showSpyTab = isRegister || engine.roleSelection !== 0;
-  const holdEnabled = engine.fingerEnabled() && !panel;
+  const holdEnabled = engine.fingerEnabled() && !panel && !settingsOpen;
 
   const stage = (
     <div className="stage-wrap" style={{ width: vp.stageW, height: vp.stageH }}>
@@ -393,6 +442,22 @@ export default function App() {
         )}
         {!vp.desktop && panel?.type === 'rules' && <RulesDrawer onClose={closePanel} />}
         {!vp.desktop && panel?.type === 'overview' && <OverviewDrawer onClose={closePanel} />}
+
+        {screen === 'register' && settingsOpen && (
+          <GameSettingsPanel
+            data={localSettingsData()}
+            playerCount={Math.max(
+              5,
+              engine.registerEntries.filter((n) => String(n).trim().length > 0).length
+            )}
+            onRoleMode={(mode) => engine.setRoleSelection(mode)}
+            onToggleRole={(id) => engine.toggleRoleBanned(id)}
+            onSetAllRoles={(enabled) => engine.setAllRolesEnabled(enabled)}
+            onToggleEvent={(id) => engine.toggleEventBanned(id)}
+            onPreset={(presetId) => engine.applyPreset(presetId)}
+            onClose={() => setSettingsOpen(false)}
+          />
+        )}
       </div>
     </div>
   );

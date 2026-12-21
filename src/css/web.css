@@ -367,6 +367,27 @@
   max-width: 680px;
   margin-top: 6px;
 }
+.web-shell .o-host-settings {
+  width: 100%;
+  max-width: 680px;
+  padding: 10px 14px 12px;
+  gap: 12px;
+  box-shadow: 7px 7px 0 var(--shadow);
+}
+.web-shell .o-hs-text b {
+  font-size: 18px;
+}
+.web-shell .o-hs-text span {
+  font-size: 15px;
+}
+.web-shell .o-hs-lock {
+  font-size: 13px;
+}
+.web-shell .o-host-settings .o-hs-btn {
+  font-size: 15px;
+  padding: 7px 14px 9px;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
 
 /* ---------------- briefing ---------------- */
 .web-shell .o-briefing .o-scroll {

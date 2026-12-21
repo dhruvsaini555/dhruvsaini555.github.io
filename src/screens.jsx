@@ -145,6 +145,18 @@ export function RegisterScreen() {
           <Block dark>{error}</Block>
         </div>
       )}
+      <button
+        type="button"
+        className="register-settings-btn"
+        onClick={() => {
+          sfx('tap', 0.3);
+          window.dispatchEvent(new CustomEvent('ta-open-settings'));
+        }}
+      >
+        <img src={uiImg('rolesTabMan')} alt="" draggable="false" />
+        <img src={uiImg('folder')} alt="" draggable="false" />
+        GAME SETTINGS
+      </button>
     </div>
   );
 }
