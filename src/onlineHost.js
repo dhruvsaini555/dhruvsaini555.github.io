@@ -605,7 +605,7 @@ export class OnlineHost {
           nameUpper: ui.nameUpper || who.playerName.toUpperCase(),
           faction: who.checkFaction(),
           instructions: ui.instructions || engine.replacePlaceholders(ev.Instructions),
-          progress: S.ProgressShare,
+          progress: 'Press to continue',
         };
       case 'OneRandom':
       case 'HiddenOneRandom':
@@ -716,7 +716,7 @@ export class OnlineHost {
       bigTarget: info.target,
       worksFor: info.worksFor,
       faction: info.isRed ? 'Red' : 'Blue',
-      progress: S.ProgressShare,
+      progress: 'Press to continue',
     };
   }
 

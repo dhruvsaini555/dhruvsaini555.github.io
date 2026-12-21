@@ -124,36 +124,40 @@ function WaitingCard({ title, sub, icon, img }) {
 export function LandingScreen({ onLocal, onOnline }) {
   return (
     <div className="screen landing-screen">
-      <div className="landing-logo">
-        <Block className="title-word title-word--triple">Triple</Block>
-        <Block className="title-word title-word--agent">Agent!</Block>
+      <div className="landing-hero">
+        <div className="landing-logo">
+          <Block className="title-word title-word--triple">Triple</Block>
+          <Block className="title-word title-word--agent">Agent!</Block>
+        </div>
+        <img className="landing-men" src={uiImg('twoMen')} alt="" draggable="false" />
       </div>
-      <img className="landing-men" src={uiImg('twoMen')} alt="" draggable="false" />
-      <div className="landing-menu">
-        <button
-          type="button"
-          className="landing-btn landing-btn--online"
-          onClick={() => {
-            sfx('tap', 0.35);
-            onOnline();
-          }}
-        >
-          <span className="landing-btn-label">PLAY ONLINE</span>
-          <span className="landing-btn-sub">Each player uses their own device</span>
-        </button>
-        <button
-          type="button"
-          className="landing-btn landing-btn--local"
-          onClick={() => {
-            sfx('tap', 0.35);
-            onLocal();
-          }}
-        >
-          <span className="landing-btn-label">PLAY LOCALLY</span>
-          <span className="landing-btn-sub">Pass one device around the group</span>
-        </button>
+      <div className="landing-cta">
+        <div className="landing-menu">
+          <button
+            type="button"
+            className="landing-btn landing-btn--online"
+            onClick={() => {
+              sfx('tap', 0.35);
+              onOnline();
+            }}
+          >
+            <span className="landing-btn-label">PLAY ONLINE</span>
+            <span className="landing-btn-sub">Each player uses their own device</span>
+          </button>
+          <button
+            type="button"
+            className="landing-btn landing-btn--local"
+            onClick={() => {
+              sfx('tap', 0.35);
+              onLocal();
+            }}
+          >
+            <span className="landing-btn-label">PLAY LOCALLY</span>
+            <span className="landing-btn-sub">Pass one device around the group</span>
+          </button>
+        </div>
+        <div className="landing-note">5–9 agents · Online rooms are free and peer-to-peer</div>
       </div>
-      <div className="landing-note">5–9 agents · Online rooms are free and peer-to-peer</div>
     </div>
   );
 }
@@ -931,6 +935,7 @@ function PlayerResultView({ view, act }) {
   const banners = r.banners || [];
   return (
     <div className="screen player-result-screen o-presult">
+      <div className="o-pr-body">
       <div className="pr-title">
         <Block className="pr-name">{r.title}</Block>
         <Block dark className="pr-sub">
@@ -996,6 +1001,7 @@ function PlayerResultView({ view, act }) {
           ))}
         </div>
       )}
+      </div>
 
       <ReadyBar view={view} act={act} label="CONTINUE" variant="result" />
     </div>

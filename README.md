@@ -39,6 +39,8 @@ The app starts on a landing page with two buttons:
 - **PLAY ONLINE**
 - **PLAY LOCALLY**
 
+On a computer browser (wide window), the landing page and all online screens use the full window with a wide two-column layout. On a phone, they keep the portrait game-board layout, which fits the phone screen.
+
 ### Play online (different devices, different places)
 
 1. Every player opens the page.

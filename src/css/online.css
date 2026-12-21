@@ -1,4 +1,8 @@
 /* ================= landing ================= */
+.landing-hero,
+.landing-cta {
+  display: contents;
+}
 .landing-screen {
   padding: 0;
   justify-content: flex-start;

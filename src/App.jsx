@@ -413,15 +413,30 @@ export default function App() {
       onPointerDownCapture={onFirstGesture}
     >
       {appMode === 'landing' &&
-        centeredFrame(
-          'landing',
-          <LandingScreen
-            onOnline={() => setAppMode('online')}
-            onLocal={() => setAppMode('local')}
-          />
-        )}
+        (vp.desktop ? (
+          <div className="web-shell" data-web="landing">
+            <LandingScreen
+              onOnline={() => setAppMode('online')}
+              onLocal={() => setAppMode('local')}
+            />
+          </div>
+        ) : (
+          centeredFrame(
+            'landing',
+            <LandingScreen
+              onOnline={() => setAppMode('online')}
+              onLocal={() => setAppMode('local')}
+            />
+          )
+        ))}
       {appMode === 'online' &&
-        centeredFrame('online', <OnlineApp onExit={() => setAppMode('landing')} />)}
+        (vp.desktop ? (
+          <div className="web-shell" data-web="online">
+            <OnlineApp onExit={() => setAppMode('landing')} />
+          </div>
+        ) : (
+          centeredFrame('online', <OnlineApp onExit={() => setAppMode('landing')} />)
+        ))}
       {appMode === 'local' &&
         (vp.desktop ? (
           <div className="desk-frame">
