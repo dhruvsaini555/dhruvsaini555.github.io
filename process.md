@@ -91,7 +91,8 @@ webapp/
         ├── results.css        Discussion, vote guard, results reveal, player result, end screen.
         ├── menus.css          Mobile drawers and side panels.
         ├── desktop.css        Two-column laptop layout: stage + side panel, side tabs.
-        └── online.css         Landing page and all online screens.
+        ├── online.css         Landing page and all online screens (portrait stage + phone layout).
+        └── web.css            Wide-screen browser layout for the landing page and online screens.
 ```
 
 Line counts (approximate): `engine.js` 1.36k, `onlineHost.js` 0.83k, `online.jsx` 1.56k, `screens.jsx` 0.38k, `events.jsx` 0.35k, `results.jsx` 0.55k, `menus.jsx` 0.52k, `ui.jsx` 0.22k, CSS about 4.6k lines in total.
@@ -220,6 +221,8 @@ Order of operations is decided at start with `initializeEventQueue()`. For each 
 - `base.css` defines colors (`--orange`, `--cream`, `--brown`, `--ink`, `--shadow`) and the 1080 × 1920 stage with its paper texture.
 - Local screens reuse the exact positions of the original layout.
 - Online screens use flow layout inside a scroll area (`.o-scroll`) and a fixed bottom bar (`.o-bottom`), with shared classes like `.screen-heading`, `.block`, `.team-card`, `.role-emblem`, `.pr-*` for the player result, and `.end-*` for the end screen.
+- **Wide browser windows** (`width >= 960` and aspect ratio `>= 1.25`): the landing page and online mode render inside `.web-shell` instead of the scaled 1080 × 1920 stage. `web.css` contains all overrides for this: a two-column landing page (logo and figures on the left, buttons on the right), fluid card widths, smaller desktop typography, and a scrollable player-result body. Phones and narrow windows keep the stage layout untouched.
+- Local mode on wide screens still uses the stage plus the side panel (`desktop.css`).
 
 ---
 
@@ -248,7 +251,8 @@ To test online play without the public server:
 - Online rooms do not use the GitHub server. GitHub Pages only serves the static page files; players still connect peer-to-peer through the free PeerJS cloud server.
 
 ### Things checked during development
-- Full 5-player online game with 5 separate browser contexts: lobby → briefing → role → 5 operations → discussion → 5 votes → reveal → player result → end → Play Again.
+- Full 5-player online game with 5 separate browser contexts: lobby → briefing → role → 5 operations → discussion → 5 votes → reveal → player result → end → Play Again (tested at 1366 × 768 desktop and 390 × 844 phone sizes).
+- Landing and online home checked at 1920 × 1080, 1366 × 768, 1280 × 650, 1024 × 768, 390 × 844, and 844 × 390; no element left the viewport and nothing was clipped.
 - Wrong room code and duplicate name error messages.
 - Player leaving during briefing, during their own operation, and during their vote.
 - Host leaving mid-game (guests get the lost-connection message).
