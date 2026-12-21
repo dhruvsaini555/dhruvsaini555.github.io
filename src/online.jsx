@@ -270,6 +270,70 @@ function OnlineHome({ name, setName, code, setCode, onCreate, onJoin, onExit, bu
 /* ------------------------------------------------------------------ */
 /* Lobby                                                               */
 /* ------------------------------------------------------------------ */
+function LobbyOpSettings({ opSettings, isHost, act }) {
+  if (!opSettings) return null;
+  const { enabledCount, totalCount, presets, events } = opSettings;
+  const selectedId = null;
+  return (
+    <Block className="o-roles-card o-ops-card">
+      <div className="o-roles-head">
+        <span className="o-roles-title">OPERATIONS</span>
+        <span className="o-roles-badge">
+          {enabledCount} of {totalCount}
+        </span>
+      </div>
+      <div className="o-role-desc o-ops-desc">Choose which operations to keep. Guests see this list.</div>
+      <div className="o-ops-presets">
+        <span className="mini-banner">Presets</span>
+        <div className="o-ops-preset-row">
+          {presets.map((p) => {
+            const ids = p.ids || [];
+            const active = events.length === 0 || events.every((e) => !e.enabled === ids.includes(e.id));
+            return (
+              <button
+                key={p.id}
+                type="button"
+                className={`preset-btn ${active ? 'is-selected' : ''}`}
+                onClick={() => {
+                  sfx('tick', 0.35);
+                  act('applyEventPreset', { presetId: p.id });
+                }}
+              >
+                {p.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="o-ops-grid">
+        {events.map((e) => (
+          <button
+            key={e.id}
+            type="button"
+            className={`o-ops-entry ${e.enabled ? 'is-on' : 'is-off'}`}
+            onClick={() => {
+              sfx('tick', 0.3);
+              act('toggleEvent', { eventId: e.id });
+            }}
+          >
+            <span className="ops-check">{e.enabled ? '✓' : ''}</span>
+            <span className="ops-thumb">
+              <img src={eventImg(e.id)} alt="" draggable="false" />
+            </span>
+            <span className="ops-entry-name">
+              {e.name}
+              {e.hidden && <i className="tag-hidden">HIDDEN</i>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {isHost ? (
+        <div className="o-role-hint">Tap any operation to keep or exclude it.</div>
+      ) : null}
+    </Block>
+  );
+}
+
 function LobbyRoleSettings({ roleSettings, isHost, act }) {
   const [selectedId, setSelectedId] = useState(null);
   if (!roleSettings) return null;
@@ -402,6 +466,11 @@ function LobbyView({ view, act, onLeave, onCopy, copied }) {
           ))}
         </div>
 
+        <LobbyOpSettings
+          opSettings={view.opSettings}
+          isHost={view.you.isHost}
+          act={act}
+        />
         <LobbyRoleSettings
           roleSettings={view.roleSettings}
           isHost={view.you.isHost}

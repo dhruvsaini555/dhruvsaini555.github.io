@@ -1,7 +1,7 @@
 // Host-authoritative online game controller.
 // The host runs the existing engine in manual mode and builds a private view
 // for each player. No server is needed: views travel over WebRTC data channels.
-import { engine, Player, S, STATUS_ICON_IDS } from './engine';
+import { engine, Player, S, STATUS_ICON_IDS, EVENT_SETS } from './engine';
 
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 9;
@@ -32,6 +32,7 @@ export class OnlineHost {
     this._saved = null;
     this.roleSelection = 1; // 0 Off, 1 Balanced, 2 Custom
     this.bannedRoles = new Set();
+    this.bannedEvents = new Set();
   }
 
   connected() {
@@ -151,6 +152,12 @@ export class OnlineHost {
       case 'toggleRole':
         if (playerId === this.hostRecord()?.id) this.toggleRole(data?.roleId);
         break;
+      case 'toggleEvent':
+        if (playerId === this.hostRecord()?.id) this.toggleEvent(data?.eventId);
+        break;
+      case 'applyEventPreset':
+        if (playerId === this.hostRecord()?.id) this.applyEventPreset(data?.presetId);
+        break;
       case 'ready':
         this.onReady(playerId);
         break;
@@ -220,6 +227,24 @@ export class OnlineHost {
     if (this.roleSelection !== 2) this.roleSelection = 2;
     if (this.bannedRoles.has(roleId)) this.bannedRoles.delete(roleId);
     else this.bannedRoles.add(roleId);
+    this.publish();
+  }
+
+  toggleEvent(eventId) {
+    if (this.phase !== 'lobby') return;
+    const ev = engine.eventData.find((e) => e.ID === eventId);
+    if (!ev) return;
+    if (this.bannedEvents.has(eventId)) this.bannedEvents.delete(eventId);
+    else this.bannedEvents.add(eventId);
+    this.publish();
+  }
+
+  applyEventPreset(presetId) {
+    if (this.phase !== 'lobby') return;
+    const preset = EVENT_SETS.find((s) => s.ID === presetId && s.IsPreset);
+    if (!preset) return;
+    const keep = preset.All ? engine.eventData.map((e) => e.ID) : preset.Events || [];
+    this.bannedEvents = new Set(engine.eventData.filter((e) => !keep.includes(e.ID)).map((e) => e.ID));
     this.publish();
   }
 
@@ -785,6 +810,22 @@ export class OnlineHost {
                 enabled: this.roleSelection !== 0 && this.bannedRoles.has(r.ID) === false,
                 banned: this.bannedRoles.has(r.ID),
               })),
+          },
+          opSettings: {
+            enabledCount: engine.eventData.filter((e) => !this.bannedEvents.has(e.ID)).length,
+            totalCount: engine.eventData.length,
+            presets: EVENT_SETS.filter((s) => s.IsPreset).map((p) => ({
+              id: p.ID,
+              name: p.Name,
+              ids: p.All ? engine.eventData.map((e) => e.ID) : p.Events || [],
+            })),
+            events: engine.eventData.map((e) => ({
+              id: e.ID,
+              name: cleanEventName(e.Name),
+              hidden: !!e.Hidden,
+              enabled: !this.bannedEvents.has(e.ID),
+              banned: this.bannedEvents.has(e.ID),
+            })),
           },
         };
       case 'briefing':
