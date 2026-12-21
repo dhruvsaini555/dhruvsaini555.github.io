@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { engine } from './engine';
 import { sfx } from './audio';
 
-export const asset = (p) => `/assets/${p}`;
+export const asset = (p) => `${import.meta.env.BASE_URL}assets/${p}`;
 export const eventImg = (id) => asset(`events/${id}.png`);
 export const statusImg = (id) => asset(`status/${id}.png`);
 export const uiImg = (n) => asset(`ui/${n}.png`);

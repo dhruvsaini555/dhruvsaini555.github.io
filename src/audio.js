@@ -42,7 +42,7 @@ export function sfx(name, volume = 0.25) {
     if (!file) return;
     let base = cache[name];
     if (!base) {
-      base = new Audio(`/audio/${file}`);
+      base = new Audio(`${import.meta.env.BASE_URL}audio/${file}`);
       base.preload = 'auto';
       cache[name] = base;
     }

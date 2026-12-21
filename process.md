@@ -8,14 +8,15 @@ This file explains how the project is built, how the parts fit together, and wha
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Build tool | Vite 6 | Fast dev server, simple production build. |
+| Build tool | Vite 6 | Fast dev server, simple production build. Uses `base: './'` so files work at any URL path. |
 | UI library | React 18 (plain JSX) | The game is a set of screens driven by one state object. |
 | State | Custom engine + `useState` | No Redux or router. The engine holds the game state and notifies React when it changes. |
 | Styling | Plain CSS (7 files) | Pixel-accurate clone of the original portrait layout. |
 | Online play | PeerJS 1.5.5 (WebRTC data channels) | Free, serverless, peer-to-peer rooms. |
 | Audio | HTML `Audio` + Web Audio unlock | Short sound effects on taps, banners, and stamps. |
 | Storage | Browser `localStorage` | Saves banned events/roles, role mode, last player list, and stats. |
-| Assets | Local files in `public/` | No external image, font, or audio requests at runtime. |
+| Assets | Local files in `public/` | No external image, font, or audio requests at runtime. Paths use `import.meta.env.BASE_URL` or relative URLs. |
+| Hosting | GitHub Pages + GitHub Actions | The live site is https://dhruvsaini555.github.io/. |
 
 There is no backend, no database, and no login.
 
@@ -50,8 +51,10 @@ webapp/
 ├── index.html                 App entry page, favicon, meta tags.
 ├── package.json               Scripts and dependencies (react, react-dom, peerjs).
 ├── vite.config.js             Dev server on 127.0.0.1:5173, preview on 127.0.0.1:4173.
-├── README.md                  Game overview, how to play, how to run.
+├── README.md                  Game overview, how to play, how to run, hosting steps.
 ├── process.md                 This file.
+├── .github/workflows/
+│   └── deploy.yml             Builds the app and deploys dist/ to GitHub Pages on every push to main.
 ├── public/
 │   ├── assets/
 │   │   ├── events/            24 images: one per operation plus hidden/extra art.
@@ -233,6 +236,16 @@ To test online play without the public server:
 1. Install a PeerJS server (for example `npm i peer` in a temp folder).
 2. Start it on port 9000.
 3. Open the app with `?peerserver=127.0.0.1:9000`.
+
+### Deployment (GitHub Pages)
+
+- `.github/workflows/deploy.yml` runs on every push to `main`:
+  1. **Build job**: checkout, Node 22, `npm ci`, `npm run build`, upload `dist/` as the Pages artifact.
+  2. **Deploy job**: deploy the artifact with `actions/deploy-pages` to the `github-pages` environment.
+- Repository **Settings → Pages → Source** must be set to **GitHub Actions** (the API field is `build_type: workflow`).
+- The site is a user site because the repository is named `dhruvsaini555.github.io`, so the URL is `https://dhruvsaini555.github.io/`.
+- `vite.config.js` sets `base: './'`. Built files use relative paths (`./assets/...`, `../fonts/...`), and runtime asset helpers (`src/ui.jsx`, `src/audio.js`) read `import.meta.env.BASE_URL`. This keeps the app portable between the root URL and a project subpath.
+- Online rooms do not use the GitHub server. GitHub Pages only serves the static page files; players still connect peer-to-peer through the free PeerJS cloud server.
 
 ### Things checked during development
 - Full 5-player online game with 5 separate browser contexts: lobby → briefing → role → 5 operations → discussion → 5 votes → reveal → player result → end → Play Again.

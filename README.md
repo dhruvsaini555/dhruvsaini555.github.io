@@ -8,6 +8,8 @@ You can now play it in two ways:
 
 This is a web clone of the game, built with Vite and React. It runs fully in the browser and needs no account, no server, and no payment.
 
+**Play online at:** https://dhruvsaini555.github.io/
+
 ---
 
 ## The game in one minute
@@ -101,6 +103,20 @@ http://127.0.0.1:5173/?peerserver=127.0.0.1:9000
 ```
 
 Without this setting, the app uses the free public PeerJS cloud server.
+
+---
+
+## Hosting on GitHub Pages
+
+The game is published with GitHub Pages from the `main` branch.
+The workflow in `.github/workflows/deploy.yml` runs `npm ci` and `npm run build` on every push, then deploys `dist/` to Pages.
+
+To publish from a fork:
+1. Push the project to a GitHub repository.
+2. In the repository settings, open **Pages** and set **Source** to **GitHub Actions**.
+3. Push to `main` and wait for the **Deploy to GitHub Pages** workflow to finish.
+
+All asset paths are relative, so the site works at a user site (`https://<name>.github.io/`) or a project site (`https://<name>.github.io/<repo>/`).
 
 ---
 
