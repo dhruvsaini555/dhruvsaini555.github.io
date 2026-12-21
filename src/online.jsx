@@ -270,6 +270,90 @@ function OnlineHome({ name, setName, code, setCode, onCreate, onJoin, onExit, bu
 /* ------------------------------------------------------------------ */
 /* Lobby                                                               */
 /* ------------------------------------------------------------------ */
+function LobbyRoleSettings({ roleSettings, isHost, act }) {
+  const [selectedId, setSelectedId] = useState(null);
+  if (!roleSettings) return null;
+  const modeLabels = ['Off', 'Balanced', 'Custom'];
+  const modeDescriptions = [S.RoleSelectionOff, S.RoleSelectionBalanced, S.RoleSelectionCustom];
+  const mode = roleSettings.mode;
+  const roles = roleSettings.roles || [];
+  const selectedRole = roles.find((r) => r.id === selectedId) || null;
+  const enabledCount = roles.filter((r) => r.enabled).length;
+
+  return (
+    <Block className="o-roles-card">
+      <div className="o-roles-head">
+        <span className="o-roles-title">ROLES</span>
+        <span className="o-roles-badge">
+          {modeLabels[mode]}
+          {mode === 2 ? ` (${enabledCount}/${roles.length})` : ''}
+        </span>
+      </div>
+
+      {isHost ? (
+        <div className="o-role-modes">
+          {modeLabels.map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              className={`o-role-mode-btn ${mode === i ? 'is-selected' : ''}`}
+              onClick={() => {
+                sfx('tick', 0.35);
+                act('setRoleSelection', { mode: i });
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="o-role-desc">{modeDescriptions[mode]}</div>
+
+      <div className="o-roles-grid">
+        {roles.map((r) => {
+          const isSelected = selectedId === r.id;
+          return (
+            <button
+              key={r.id}
+              type="button"
+              className={`o-role-item ${r.enabled ? 'is-on' : 'is-off'} ${isSelected ? 'is-selected' : ''}`}
+              onClick={() => {
+                sfx('tick', 0.3);
+                setSelectedId((prev) => (prev === r.id ? null : r.id));
+                if (isHost && mode === 2) {
+                  act('toggleRole', { roleId: r.id });
+                }
+              }}
+            >
+              <img src={statusImg(r.id)} alt="" draggable="false" />
+              <span className="o-role-item-text">
+                <b>{r.name}</b>
+                <small className={r.faction === 'Red' ? 'is-red' : 'is-blue'}>
+                  {r.faction === 'Red' ? 'VIRUS' : 'Service'}
+                </small>
+              </span>
+              <span className={`o-role-pill ${r.enabled ? 'is-on' : 'is-off'}`}>
+                {r.enabled ? 'ON' : 'OFF'}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {isHost && mode === 2 ? (
+        <div className="o-role-hint">Tap any role to include or exclude it.</div>
+      ) : null}
+
+      {selectedRole ? (
+        <div className="o-role-detail">
+          <b>{selectedRole.name}:</b> {selectedRole.description}
+        </div>
+      ) : null}
+    </Block>
+  );
+}
+
 function LobbyView({ view, act, onLeave, onCopy, copied }) {
   return (
     <div className="screen o-screen o-lobby">
@@ -316,6 +400,12 @@ function LobbyView({ view, act, onLeave, onCopy, copied }) {
             </div>
           ))}
         </div>
+
+        <LobbyRoleSettings
+          roleSettings={view.roleSettings}
+          isHost={view.you.isHost}
+          act={act}
+        />
 
         <div className="o-lobby-hint">{view.startHint}</div>
       </div>

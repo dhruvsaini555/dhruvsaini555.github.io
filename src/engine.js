@@ -350,6 +350,7 @@ class GameEngine {
     const r = this.roleData.find((x) => x.ID === id);
     if (!r) return;
     r.Banned = !r.Banned;
+    this.save.bannedRoles = this.roleData.filter((x) => x.Banned).map((x) => x.ID);
     this.persist();
     this.notify();
   }
@@ -467,6 +468,8 @@ class GameEngine {
     const sigma = 0.2;
     const denom = 2 * sigma * sigma;
     const norm = Math.sqrt(denom * Math.PI);
+    const shuffledCustomBlue = shuffle(customBlue);
+    const shuffledCustomRed = shuffle(customRed);
     const randomPlayers = this.getRandomizedPlayerList();
     this.playerRoles = new Map();
     this.playerRoleIds = new Map();
@@ -474,10 +477,10 @@ class GameEngine {
       const team = teams[i];
       const basic = team === 'Blue' ? basicBlue : basicRed;
       const p = randomPlayers[i];
-      if (team === 'Blue' && customBlue.length > 0) {
-        this.assignRole(p, customBlue.shift(), basic);
-      } else if (team === 'Red' && customRed.length > 0) {
-        this.assignRole(p, customRed.shift(), basic);
+      if (team === 'Blue' && shuffledCustomBlue.length > 0) {
+        this.assignRole(p, shuffledCustomBlue.shift(), basic);
+      } else if (team === 'Red' && shuffledCustomRed.length > 0) {
+        this.assignRole(p, shuffledCustomRed.shift(), basic);
       } else if (this.roleSelection === 1) {
         const list = team === 'Blue' ? blueRoles : redRoles;
         let total = 1;

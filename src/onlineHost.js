@@ -30,6 +30,8 @@ export class OnlineHost {
     this.endData = null;
     this.onUpdate = null;
     this._saved = null;
+    this.roleSelection = 1; // 0 Off, 1 Balanced, 2 Custom
+    this.bannedRoles = new Set();
   }
 
   connected() {
@@ -143,6 +145,12 @@ export class OnlineHost {
       case 'playAgain':
         if (playerId === this.hostRecord()?.id) this.resetLobby();
         break;
+      case 'setRoleSelection':
+        if (playerId === this.hostRecord()?.id) this.setRoleSelection(data?.mode);
+        break;
+      case 'toggleRole':
+        if (playerId === this.hostRecord()?.id) this.toggleRole(data?.roleId);
+        break;
       case 'ready':
         this.onReady(playerId);
         break;
@@ -197,6 +205,24 @@ export class OnlineHost {
     }
   }
 
+  // ---------- lobby role settings ----------
+  setRoleSelection(mode) {
+    if (this.phase !== 'lobby') return;
+    if (mode !== 0 && mode !== 1 && mode !== 2) return;
+    this.roleSelection = mode;
+    this.publish();
+  }
+
+  toggleRole(roleId) {
+    if (this.phase !== 'lobby') return;
+    const role = engine.roleData.find((r) => r.ID === roleId && !r.Basic);
+    if (!role) return;
+    if (this.roleSelection !== 2) this.roleSelection = 2;
+    if (this.bannedRoles.has(roleId)) this.bannedRoles.delete(roleId);
+    else this.bannedRoles.add(roleId);
+    this.publish();
+  }
+
   // ---------- game start ----------
   startGame() {
     if (this.phase !== 'lobby') return;
@@ -218,9 +244,9 @@ export class OnlineHost {
       e.Banned = false;
     });
     engine.roleData.forEach((r) => {
-      r.Banned = false;
+      r.Banned = !r.Basic && this.bannedRoles.has(r.ID);
     });
-    engine.roleSelection = 1; // balanced roles online
+    engine.roleSelection = this.roleSelection;
     engine.seedDNAOneShot();
     // Restore the saved local preferences; the game keeps its full in-memory deck.
     engine.save.bannedEvents = savedBannedEvents;
@@ -747,6 +773,21 @@ export class OnlineHost {
               : this.players.length >= MAX_PLAYERS
                 ? 'The room is full.'
                 : 'Everyone is here. You can start the game.',
+          roleSettings: {
+            mode: this.roleSelection,
+            roles: engine.roleData
+              .filter((r) => !r.Basic)
+              .map((r) => ({
+                id: r.ID,
+                name: r.Name,
+                faction: r.Faction,
+                description: r.Special || '',
+                enabled:
+                  this.roleSelection === 1 ||
+                  (this.roleSelection === 2 && !this.bannedRoles.has(r.ID)),
+                banned: this.bannedRoles.has(r.ID),
+              })),
+          },
         };
       case 'briefing':
         return {
