@@ -782,9 +782,7 @@ export class OnlineHost {
                 name: r.Name,
                 faction: r.Faction,
                 description: r.Special || '',
-                enabled:
-                  this.roleSelection === 1 ||
-                  (this.roleSelection === 2 && !this.bannedRoles.has(r.ID)),
+                enabled: this.roleSelection !== 0 && this.bannedRoles.has(r.ID) === false,
                 banned: this.bannedRoles.has(r.ID),
               })),
           },

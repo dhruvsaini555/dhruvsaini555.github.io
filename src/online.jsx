@@ -335,6 +335,7 @@ function LobbyRoleSettings({ roleSettings, isHost, act }) {
               </span>
               <span className={`o-role-pill ${r.enabled ? 'is-on' : 'is-off'}`}>
                 {r.enabled ? 'ON' : 'OFF'}
+                {!r.enabled && r.banned ? ' (excluded)' : ''}
               </span>
             </button>
           );
