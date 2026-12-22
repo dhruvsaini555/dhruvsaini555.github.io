@@ -602,8 +602,19 @@ class GameEngine {
       }
     }
     if (!chosen) {
-      console.error('Unable to pick event!');
-      return;
+      // When the enabled deck has fewer operations than players, repeat
+      // operations instead of leaving players without a turn.
+      for (const ev of list) {
+        if (
+          !ev.Banned &&
+          this.players.length >= (ev.MinPlayers || 0) &&
+          this.events.length >= (ev.MinEventOrder || 0)
+        ) {
+          chosen = ev;
+          break;
+        }
+      }
+      if (!chosen) return;
     }
     this.activePlayer.giveEvent(chosen);
     this.events.push(chosen);
@@ -749,6 +760,9 @@ class GameEngine {
         break;
       case 'infoForTwoResults':
         this.setupInfoForTwoResults();
+        break;
+      case 'shareResult':
+        this.setupShareResult();
         break;
       case 'waiting':
         if (this.playersLeftInQueue() === 0) {
@@ -962,6 +976,7 @@ class GameEngine {
         break;
       }
       case 'Share': {
+        this.state.picker = this.makePicker({ excludeActive: true, minPicks: 1, maxPicks: 1 });
         this.state.eventUI = {
           instructions: this.replacePlaceholders(ev.Instructions),
           aboveLogo: this.replacePlaceholders(ev.AboveLogoText),
@@ -1016,6 +1031,16 @@ class GameEngine {
     };
   }
 
+  setupShareResult() {
+    const ev = this.currentEvent;
+    this.state.shareResult = {
+      aboveLogo: this.replacePlaceholders(ev.AboveLogoText),
+      name: this.activePlayer.playerName,
+      nameUpper: this.activePlayer.playerName.toUpperCase(),
+      faction: this.activePlayer.checkFaction(),
+    };
+  }
+
   // ---------- event completion ----------
   finishEvent() {
     const ev = this.currentEvent;
@@ -1066,6 +1091,12 @@ class GameEngine {
         const p = picked[0];
         if (p) this.targetPlayer = p;
         this.open('infoForTwoResults');
+        break;
+      }
+      case 'Share': {
+        const p = picked[0];
+        if (p) this.targetPlayer = p;
+        this.open('shareResult');
         break;
       }
       case 'ChooseVoteShield': {
@@ -1268,6 +1299,7 @@ class GameEngine {
       case 'detectorResult':
       case 'undercoverResult':
       case 'infoForTwoResults':
+      case 'shareResult':
         this.open('waiting');
         break;
       case 'waiting':
@@ -1316,6 +1348,7 @@ class GameEngine {
       case 'detectorResult':
       case 'undercoverResult':
       case 'infoForTwoResults':
+      case 'shareResult':
       case 'voteGuard':
         return true;
       case 'voteResults':

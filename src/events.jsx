@@ -116,6 +116,7 @@ export function EventScreen() {
           <Block className="evt-instructions share-instructions">
             {evUI.instructions || engine.replacePlaceholders(ev.Instructions)}
           </Block>
+          <PickerButtons />
           <ShareTag />
           <ProgressBanner text={S.ProgressShare} />
         </div>
@@ -320,6 +321,29 @@ export function InfoForTwoResultsScreen() {
         className="two-result-emblem"
       />
       <ShareTag name={active?.playerName} />
+      <ProgressBanner text={S.ProgressShare} />
+    </div>
+  );
+}
+
+export function ShareResultScreen() {
+  const ev = engine.currentEvent;
+  const info = engine.state.shareResult || {
+    aboveLogo: 'works for:',
+    name: '',
+    nameUpper: '',
+    faction: 'Blue',
+  };
+  return (
+    <div className="screen evt-screen share-result-screen">
+      <Heading>{ev.Name.replace(/\n/g, ' ')}</Heading>
+      <div className="share-result-name">{info.nameUpper}</div>
+      <div className="share-works-label">{info.aboveLogo}</div>
+      <FactionEmblem faction={info.faction} size={520} className="share-result-emblem" />
+      <Block className="evt-instructions">
+        {info.name} has confessed.
+      </Block>
+      <ShareTag />
       <ProgressBanner text={S.ProgressShare} />
     </div>
   );

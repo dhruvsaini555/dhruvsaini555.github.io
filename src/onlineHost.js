@@ -17,8 +17,8 @@ export function cleanName(raw) {
 const cleanEventName = (n) => String(n || '').replace(/\n/g, ' ').trim();
 
 export class OnlineHost {
-  constructor() {
-    this.code = '';
+  constructor(opts = {}) {
+    this.code = opts.code || '';
     this.phase = 'lobby';
     this.players = []; // { id, name, offline }
     this.ready = new Set();
@@ -268,6 +268,11 @@ export class OnlineHost {
     engine.eventData.forEach((e) => {
       e.Banned = false;
     });
+    // Apply the host's lobby deselections to the engine.
+    for (const id of this.bannedEvents) {
+      const e = engine.eventData.find((ev) => ev.ID === id);
+      if (e) e.Banned = true;
+    }
     engine.roleData.forEach((r) => {
       r.Banned = !r.Basic && this.bannedRoles.has(r.ID);
     });
@@ -370,7 +375,7 @@ export class OnlineHost {
     }
     engine.finishEvent();
     const scr = engine.state.screen;
-    if (scr === 'detectorResult' || scr === 'undercoverResult' || scr === 'infoForTwoResults') {
+    if (scr === 'detectorResult' || scr === 'undercoverResult' || scr === 'infoForTwoResults' || scr === 'shareResult') {
       this.phase = 'opResult';
       this.ready = new Set();
       this.publish();
@@ -382,8 +387,11 @@ export class OnlineHost {
 
   onContinueResult(playerId) {
     if (this.phase !== 'opResult') return;
-    const activeId = this.idForEnginePlayer(engine.activePlayer);
-    if (!activeId || activeId !== playerId) return;
+    const isShare = engine.state.screen === 'shareResult';
+    const allowedId = isShare
+      ? this.idForEnginePlayer(engine.targetPlayer)
+      : this.idForEnginePlayer(engine.activePlayer);
+    if (!allowedId || allowedId !== playerId) return;
     this.opIndex++;
     this.beginOp();
   }
@@ -649,15 +657,6 @@ export class OnlineHost {
           faction: null,
           progress: S.ProgressPick,
         };
-      case 'Share':
-        return {
-          ...base,
-          mode: 'share',
-          nameUpper: ui.nameUpper || who.playerName.toUpperCase(),
-          faction: who.checkFaction(),
-          instructions: ui.instructions || engine.replacePlaceholders(ev.Instructions),
-          progress: 'Press to continue',
-        };
       case 'OneRandom':
       case 'HiddenOneRandom':
         return {
@@ -771,6 +770,24 @@ export class OnlineHost {
     };
   }
 
+  _shareResultView() {
+    const st = engine.state;
+    const ev = engine.currentEvent;
+    const who = engine.activePlayer;
+    const sr = st.shareResult || {};
+    const name = sr.name || who?.playerName || '';
+    return {
+      active: true,
+      title: cleanEventName(ev?.Name || 'Confession'),
+      layout: 'shareResult',
+      aboveLogo: sr.aboveLogo || 'works for:',
+      nameUpper: sr.nameUpper || name.toUpperCase(),
+      faction: sr.faction || who?.checkFaction() || 'Blue',
+      text: `${name} has confessed.`,
+      progress: 'Press to continue',
+    };
+  }
+
   _history() {
     return engine.playerOrder.map((p, i) => {
       const ev = p.getLastEvent();
@@ -860,6 +877,17 @@ export class OnlineHost {
       }
       case 'opResult': {
         const activeId = this.idForEnginePlayer(engine.activePlayer);
+        if (engine.state.screen === 'shareResult') {
+          const targetId = this.idForEnginePlayer(engine.targetPlayer);
+          return {
+            ...base,
+            opNumber,
+            totalOps,
+            activeName: engine.activePlayer?.playerName || '',
+            share: true,
+            result: targetId === playerId ? this._shareResultView() : null,
+          };
+        }
         return {
           ...base,
           opNumber,

@@ -17,6 +17,7 @@ import {
   DetectorResultScreen,
   UndercoverResultScreen,
   InfoForTwoResultsScreen,
+  ShareResultScreen,
   VoteScreen,
 } from './events';
 import {
@@ -134,6 +135,8 @@ function ScreenBody({ screen }) {
       return <UndercoverResultScreen />;
     case 'infoForTwoResults':
       return <InfoForTwoResultsScreen />;
+    case 'shareResult':
+      return <ShareResultScreen />;
     case 'waiting':
       return <EventWaitingScreen />;
     case 'voteStart':

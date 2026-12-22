@@ -62,62 +62,6 @@ function WaitingDots() {
   );
 }
 
-function TopBar({ view }) {
-  return (
-    <div className="o-topbar">
-      <span className="o-chip">ROOM {view.code}</span>
-      <span className="o-chip o-chip--you">
-        {view.you.name}
-        {view.you.isHost ? ' · HOST' : ''}
-      </span>
-    </div>
-  );
-}
-
-function ReadyBar({ view, act, label = 'READY', variant = '' }) {
-  const conn = view.players.filter((p) => !p.offline);
-  const readyCount = conn.filter((p) => (view.readyNames || []).includes(p.name)).length;
-  return (
-    <div className={`o-bottom ${variant ? `o-bottom--${variant}` : ''}`}>
-      <div className="o-ready-count">
-        {readyCount} of {conn.length} ready
-      </div>
-      {view.youReady ? (
-        <div className="o-waiting-inline">
-          WAITING FOR OTHERS
-          <WaitingDots />
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="o-btn"
-          onClick={() => {
-            sfx('tap', 0.3);
-            act('ready');
-          }}
-        >
-          {label}
-        </button>
-      )}
-    </div>
-  );
-}
-
-function WaitingCard({ title, sub, icon, img }) {
-  return (
-    <div className="o-scroll o-center">
-      {img ? (
-        <img className="o-wait-img" src={img} alt="" draggable="false" />
-      ) : (
-        <img className="o-wait-img o-wait-img--ui" src={uiImg(icon || 'twoMen')} alt="" draggable="false" />
-      )}
-      <div className="o-wait-title">{title}</div>
-      {sub && <div className="o-wait-sub">{sub}</div>}
-      <WaitingDots />
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ */
 /* Landing                                                             */
 /* ------------------------------------------------------------------ */
@@ -296,7 +240,7 @@ function LobbyOpSettings({ opSettings, isHost, act }) {
                 className={`preset-btn ${active ? 'is-selected' : ''}`}
                 onClick={() => {
                   sfx('tick', 0.35);
-                  act('applyEventPreset', { presetId: p.id });
+                  act.applyEventPreset({ presetId: p.id });
                 }}
               >
                 {p.name}
@@ -313,7 +257,7 @@ function LobbyOpSettings({ opSettings, isHost, act }) {
             className={`o-ops-entry ${e.enabled ? 'is-on' : 'is-off'}`}
             onClick={() => {
               sfx('tick', 0.3);
-              act('toggleEvent', { eventId: e.id });
+              act.toggleEvent({ eventId: e.id });
             }}
           >
             <span className="ops-check">{e.enabled ? '✓' : ''}</span>
@@ -348,32 +292,23 @@ function LobbyRoleSettings({ roleSettings, isHost, act }) {
     <Block className="o-roles-card">
       <div className="o-roles-head">
         <span className="o-roles-title">ROLES</span>
-        <span className="o-roles-badge">
-          {modeLabels[mode]}
-          {mode === 2 ? ` (${enabledCount}/${roles.length})` : ''}
-        </span>
-      </div>
-
-      {isHost ? (
         <div className="o-role-modes">
           {modeLabels.map((label, i) => (
             <button
-              key={label}
+              key={i}
               type="button"
               className={`o-role-mode-btn ${mode === i ? 'is-selected' : ''}`}
               onClick={() => {
-                sfx('tick', 0.35);
-                act('setRoleSelection', { mode: i });
+                sfx('tick', 0.3);
+                act.setRoleMode({ mode: i });
               }}
             >
               {label}
             </button>
           ))}
         </div>
-      ) : null}
-
+      </div>
       <div className="o-role-desc">{modeDescriptions[mode]}</div>
-
       <div className="o-roles-grid">
         {roles.map((r) => {
           const isSelected = selectedId === r.id;
@@ -386,7 +321,7 @@ function LobbyRoleSettings({ roleSettings, isHost, act }) {
                 sfx('tick', 0.3);
                 setSelectedId((prev) => (prev === r.id ? null : r.id));
                 if (isHost && mode === 2) {
-                  act('toggleRole', { roleId: r.id });
+                  act.toggleRole({ roleId: r.id });
                 }
               }}
             >
@@ -447,35 +382,135 @@ function LobbyView({ view, act, onLeave, onCopy, copied }) {
         </div>
 
         <div className="o-player-list">
-          {view.players.map((p, i) => (
+          {view.players.map((p) => (
             <div
               key={p.id}
               className={`o-player-row ${p.offline ? 'is-offline' : ''}`}
-              style={{ ['--rot']: `${ROT[i % ROT.length] * 0.45}deg` }}
             >
-              <span className="o-player-shadow" />
-              <span className="o-player-card">
+              <div className="o-player-card">
                 <span className="o-player-name">{p.name}</span>
                 <span className="o-player-tags">
-                  {p.id === view.you.id && <b className="o-tag">YOU</b>}
-                  {p.id === view.players[0]?.id && <b className="o-tag o-tag--host">HOST</b>}
-                  {p.offline && <b className="o-tag o-tag--off">LEFT</b>}
+                  {p.offline ? (
+                    <span className="o-tag o-tag--off">OFFLINE</span>
+                  ) : null}
                 </span>
-              </span>
+              </div>
             </div>
           ))}
         </div>
 
-        <LobbyOpSettings
-          opSettings={view.opSettings}
-          isHost={view.you.isHost}
-          act={act}
-        />
-        <LobbyRoleSettings
-          roleSettings={view.roleSettings}
-          isHost={view.you.isHost}
-          act={act}
-        />
+        <Block className="o-roles-card o-ops-card">
+          <div className="o-roles-head">
+            <span className="o-roles-title">OPERATIONS</span>
+            <span className="o-roles-badge">
+              {view.opSettings?.enabledCount} of {view.opSettings?.totalCount}
+            </span>
+          </div>
+          <div className="o-role-desc o-ops-desc">Choose which operations to keep. Guests see this list.</div>
+          <div className="o-ops-presets">
+            <span className="mini-banner">Presets</span>
+            <div className="o-ops-preset-row">
+              {view.opSettings?.presets.map((p) => {
+                const ids = p.ids || [];
+                const active = view.opSettings?.events.length === 0 || view.opSettings?.events.every((e) => !e.enabled === ids.includes(e.id));
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`preset-btn ${active ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      sfx('tick', 0.35);
+                      act.applyEventPreset({ presetId: p.id });
+                    }}
+                  >
+                    {p.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="o-ops-grid">
+            {view.opSettings?.events.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                className={`o-ops-entry ${e.enabled ? 'is-on' : 'is-off'}`}
+                onClick={() => {
+                  sfx('tick', 0.3);
+                  act.toggleEvent({ eventId: e.id });
+                }}
+              >
+                <span className="ops-check">{e.enabled ? '✓' : ''}</span>
+                <span className="ops-thumb">
+                  <img src={eventImg(e.id)} alt="" draggable="false" />
+                </span>
+                <span className="ops-entry-name">
+                  {e.name}
+                  {e.hidden && <i className="tag-hidden">HIDDEN</i>}
+                </span>
+              </button>
+            ))}
+          </div>
+          {view.you.isHost ? (
+            <div className="o-role-hint">Tap any operation to keep or exclude it.</div>
+          ) : null}
+        </Block>
+
+        <Block className="o-roles-card">
+          <div className="o-roles-head">
+            <span className="o-roles-title">ROLES</span>
+            <div className="o-role-modes">
+              {['Off', 'Balanced', 'Custom'].map((label, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={`o-role-mode-btn ${view.roleSettings?.mode === i ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    sfx('tick', 0.3);
+                    act.setRoleMode({ mode: i });
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="o-role-desc">{view.roleSettings?.mode === 0 ? S.RoleSelectionOff : view.roleSettings?.mode === 1 ? S.RoleSelectionBalanced : S.RoleSelectionCustom}</div>
+          <div className="o-roles-grid">
+            {view.roleSettings?.roles.map((r) => {
+              const isSelected = false;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`o-role-item ${r.enabled ? 'is-on' : 'is-off'} ${isSelected ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    sfx('tick', 0.3);
+                    if (view.you.isHost && view.roleSettings?.mode === 2) {
+                      act.toggleRole({ roleId: r.id });
+                    }
+                  }}
+                >
+                  <img src={statusImg(r.id)} alt="" draggable="false" />
+                  <span className="o-role-item-text">
+                    <b>{r.name}</b>
+                    <small className={r.faction === 'Red' ? 'is-red' : 'is-blue'}>
+                      {r.faction === 'Red' ? 'VIRUS' : 'Service'}
+                    </small>
+                  </span>
+                  <span className={`o-role-pill ${r.enabled ? 'is-on' : 'is-off'}`}>
+                    {r.enabled ? 'ON' : 'OFF'}
+                    {!r.enabled && r.banned ? ' (excluded)' : ''}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {view.you.isHost && view.roleSettings?.mode === 2 ? (
+            <div className="o-role-hint">Tap any role to include or exclude it.</div>
+          ) : null}
+        </Block>
 
         <div className="o-lobby-hint">{view.startHint}</div>
       </div>
@@ -488,7 +523,7 @@ function LobbyView({ view, act, onLeave, onCopy, copied }) {
             disabled={!view.canStart}
             onClick={() => {
               sfx('tap', 0.35);
-              act('start');
+              act.start();
             }}
           >
             START GAME
@@ -503,6 +538,63 @@ function LobbyView({ view, act, onLeave, onCopy, copied }) {
           Leave room
         </button>
       </div>
+    </div>
+  );
+}
+
+
+function TopBar({ view }) {
+  return (
+    <div className="o-topbar">
+      <span className="o-chip">ROOM {view.code}</span>
+      <span className="o-chip o-chip--you">
+        {view.you.name}
+        {view.you.isHost ? ' · HOST' : ''}
+      </span>
+    </div>
+  );
+}
+
+function ReadyBar({ view, act, label = 'READY', variant = '' }) {
+  const conn = view.players.filter((p) => !p.offline);
+  const readyCount = conn.filter((p) => (view.readyNames || []).includes(p.name)).length;
+  return (
+    <div className={`o-bottom ${variant ? `o-bottom--${variant}` : ''}`}>
+      <div className="o-ready-count">
+        {readyCount} of {conn.length} ready
+      </div>
+      {view.youReady ? (
+        <div className="o-waiting-inline">
+          WAITING FOR OTHERS
+          <WaitingDots />
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="o-btn"
+          onClick={() => {
+            sfx('tap', 0.3);
+            act.ready();
+          }}
+        >
+          {label}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function WaitingCard({ title, sub, icon, img }) {
+  return (
+    <div className="o-scroll o-center">
+      {img ? (
+        <img className="o-wait-img" src={img} alt="" draggable="false" />
+      ) : (
+        <img className="o-wait-img o-wait-img--ui" src={uiImg(icon || 'twoMen')} alt="" draggable="false" />
+      )}
+      <div className="o-wait-title">{title}</div>
+      {sub && <div className="o-wait-sub">{sub}</div>}
+      <WaitingDots />
     </div>
   );
 }
@@ -586,34 +678,33 @@ function RoleView({ view, act }) {
               </Block>
             )}
             <Block className="mission-card">{r.instructions}</Block>
-            <Block className="others-card">
-              <div className="others-text">
-                {r.othersText}
-                {r.extras && (
-                  <>
-                    <br />
-                    {r.extras}
-                  </>
-                )}
-              </div>
-              {r.others.length > 0 && (
-                <div className="others-names">
-                  {r.others.map((name, i) => (
-                    <div
-                      className="other-name"
-                      key={name}
-                      style={{ ['--rot']: `${ROT[(i + 2) % ROT.length]}deg` }}
-                    >
-                      <span className="other-name-shadow" />
-                      <span className="other-name-card">{name}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Block>
           </>
         )}
-        <div className="o-note">For your eyes only.</div>
+        <Block className="others-card">
+          <div className="others-text">
+            {r.othersText}
+            {r.extras && (
+              <>
+                <br />
+                {r.extras}
+              </>
+            )}
+          </div>
+          {r.others.length > 0 && (
+            <div className="others-names">
+              {r.others.map((name, i) => (
+                <div
+                  className="other-name"
+                  key={name}
+                  style={{ ['--rot']: `${ROT[(i + 2) % ROT.length]}deg` }}
+                >
+                  <span className="other-name-shadow" />
+                  <span className="other-name-card">{name}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Block>
       </div>
       <ReadyBar view={view} act={act} label="I KNOW MY ROLE" />
     </div>
@@ -699,7 +790,7 @@ function ActiveEvent({ ev, act }) {
             disabled={!ok}
             onClick={() => {
               sfx('tap', 0.3);
-              act('submitEvent', { picked });
+              act.submitEvent({ picked });
             }}
           >
             CONFIRM
@@ -842,7 +933,7 @@ function ActiveEvent({ ev, act }) {
           disabled={confirmDisabled}
           onClick={() => {
             sfx('tap', 0.3);
-            act('submitEvent', payload);
+            act.submitEvent(payload);
           }}
         >
           {confirmLabel}
@@ -879,8 +970,8 @@ function OpResultView({ view, act }) {
           OPERATION {view.opNumber} OF {view.totalOps}
         </Heading>
         <WaitingCard
-          title={`${view.activeName} is reading the result`}
-          sub="Wait for them to finish on their device."
+          title={view.share ? 'Waiting for the chosen player' : `${view.activeName} is reading the result`}
+          sub={view.share ? 'Their screen shows the confession.' : 'Wait for them to finish on their device.'}
           icon="twoMen"
         />
       </div>
@@ -910,10 +1001,42 @@ function OpResultView({ view, act }) {
             className="o-btn"
             onClick={() => {
               sfx('tap', 0.3);
-              act('continueResult');
+              act.continueResult();
             }}
           >
             CONTINUE
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (r.layout === 'shareResult') {
+    return (
+      <div className="screen o-screen o-result-op">
+        <Heading>{r.title}</Heading>
+        <div className="o-scroll o-center">
+          <div className="o-share-name">{r.nameUpper}</div>
+          <div className="o-works-label">{r.aboveLogo}</div>
+          <img
+            className="o-emblem"
+            style={{ width: 440, height: 440 }}
+            src={uiImg(r.faction === 'Blue' ? 'blueTeam' : 'redTeam')}
+            alt=""
+            draggable="false"
+          />
+          <Block className="o-card o-ev-instructions">{r.text}</Block>
+        </div>
+        <div className="o-bottom">
+          <div className="o-ready-count">{r.progress}</div>
+          <button
+            type="button"
+            className="o-btn"
+            onClick={() => {
+              sfx('tap', 0.3);
+              act.continueResult();
+            }}
+          >
+            CONFIRM
           </button>
         </div>
       </div>
@@ -946,7 +1069,7 @@ function OpResultView({ view, act }) {
           className="o-btn"
           onClick={() => {
             sfx('tap', 0.3);
-            act('continueResult');
+            act.continueResult();
           }}
         >
           CONTINUE
@@ -1039,7 +1162,7 @@ function VoteTurnView({ view, act }) {
           disabled={!view.defector && pick == null}
           onClick={() => {
             sfx('tap', 0.3);
-            act('vote', view.defector ? {} : { pick });
+            act.vote(view.defector ? {} : { pick });
           }}
         >
           {view.defector ? 'PASS' : 'CONFIRM VOTE'}
@@ -1051,37 +1174,45 @@ function VoteTurnView({ view, act }) {
 
 function VoteRevealView({ view, act }) {
   const ranking = view.reveal?.ranking || [];
+  const totalBallots = view.reveal?.totalBallots || 0;
+  const topCount = ranking.length > 0 ? ranking.filter((r) => r.score === ranking[0].score).length : 0;
   return (
-    <div className="screen o-screen o-reveal">
-      <Heading>RESULTS</Heading>
+    <div className="screen o-screen o-votereveal">
+      <Heading>VOTES REVEALED</Heading>
       <div className="o-scroll o-center">
-        {ranking.length === 0 ? (
-          <Block className="o-card">No votes were cast.</Block>
+        {ranking.length > 0 ? (
+          <>
+            <div className="o-rank-list">
+              {ranking.map((r, i) => (
+                <div
+                  key={r.name}
+                  className={`o-rank-row ${i === 0 ? 'is-top' : ''}`}
+                  style={{
+                    ['--rot']: `${ROT[i % ROT.length]}deg`,
+                    animationDelay: `${i * 90}ms`,
+                  }}
+                >
+                  <span className="o-rank-shadow" />
+                  <span className="o-rank-card">
+                    <span className="o-rank-name">{r.name}</span>
+                    <span className="o-rank-score">{r.score}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="o-note">
+              {topCount > 1
+                ? 'Several agents tied for the most votes. Nobody is imprisoned.'
+                : 'The agent with the most votes is imprisoned.'}
+            </div>
+          </>
         ) : (
-          <div className="o-rank-list">
-            {ranking.map((r, i) => (
-              <div
-                className={`o-rank-row ${i === 0 ? 'is-top' : ''}`}
-                key={r.name}
-                style={{
-                  ['--rot']: `${ROT[i % ROT.length]}deg`,
-                  animationDelay: `${i * 90}ms`,
-                }}
-              >
-                <span className="o-rank-shadow" />
-                <span className="o-rank-card">
-                  <span className="o-rank-name">{r.name}</span>
-                  <span className="o-rank-score">{r.score}</span>
-                </span>
-              </div>
-            ))}
+          <div className="o-note">
+            {totalBallots > 0
+              ? 'Several agents tied for the most votes. Nobody is imprisoned.'
+              : 'Nobody voted, so nobody is imprisoned.'}
           </div>
         )}
-        <div className="o-note">
-          {ranking.length > 0
-            ? 'Whoever has the most votes is imprisoned.'
-            : 'Nobody voted, so nobody is imprisoned.'}
-        </div>
       </div>
       <ReadyBar view={view} act={act} label="SEE RESULT" />
     </div>
@@ -1226,7 +1357,7 @@ function EndView({ view, act, onLeave }) {
             className="o-btn"
             onClick={() => {
               sfx('tap', 0.35);
-              act('playAgain');
+              act.playAgain();
             }}
           >
             PLAY AGAIN
@@ -1246,13 +1377,24 @@ function EndView({ view, act, onLeave }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Room router                                                         */
+/* Screen body                                                         */
 /* ------------------------------------------------------------------ */
-function RoomView({ view, act, onLeave, onCopy, copied }) {
+function ScreenBody({ view, act }) {
+  if (!view) {
+    return (
+      <div className="screen o-screen">
+        <WaitingCard
+          title="Connecting to the room…"
+          sub="This can take a few seconds."
+          icon="twoMen"
+        />
+      </div>
+    );
+  }
   let body;
   switch (view.phase) {
     case 'lobby':
-      body = <LobbyView view={view} act={act} onLeave={onLeave} onCopy={onCopy} copied={copied} />;
+      body = <LobbyView view={view} act={act} onLeave={act.exit} onCopy={act.copyCode} copied={act.copied} />;
       break;
     case 'briefing':
       body = <BriefingView view={view} act={act} />;
@@ -1264,7 +1406,7 @@ function RoomView({ view, act, onLeave, onCopy, copied }) {
       body = <OpIntroView view={view} act={act} />;
       break;
     case 'opEvent':
-      body = <OpEventView key={`op-${view.opNumber}`} view={view} act={act} />;
+      body = <OpEventView view={view} act={act} />;
       break;
     case 'opResult':
       body = <OpResultView view={view} act={act} />;
@@ -1273,13 +1415,7 @@ function RoomView({ view, act, onLeave, onCopy, copied }) {
       body = <DiscussionView view={view} act={act} />;
       break;
     case 'voteTurn':
-      body = (
-        <VoteTurnView
-          key={`vt-${view.voteNumber}-${view.activeName}`}
-          view={view}
-          act={act}
-        />
-      );
+      body = <VoteTurnView view={view} act={act} />;
       break;
     case 'voteReveal':
       body = <VoteRevealView view={view} act={act} />;
@@ -1288,7 +1424,7 @@ function RoomView({ view, act, onLeave, onCopy, copied }) {
       body = <PlayerResultView view={view} act={act} />;
       break;
     case 'end':
-      body = <EndView view={view} act={act} onLeave={onLeave} />;
+      body = <EndView view={view} act={act} onLeave={act.exit} />;
       break;
     default:
       body = null;
@@ -1462,106 +1598,63 @@ export function OnlineApp({ onExit }) {
     peer.on('open', () => {
       if (!aliveRef.current || peerRef.current !== peer || hostRef.current) return;
       opened = true;
-      const host = new OnlineHost();
-      host.code = roomCode;
-      host.onUpdate = broadcast;
-      hostRef.current = host;
+      peer.on('connection', acceptConn);
+      const h = new OnlineHost({ code: roomCode, name: cleanNameValue });
+      h.addPlayer('host', cleanNameValue);
+      hostRef.current = h;
+      h.onUpdate = broadcast;
       isHostRef.current = true;
-      host.addPlayer('host', cleanNameValue);
-      if (pingTimerRef.current) clearInterval(pingTimerRef.current);
-      pingTimerRef.current = setInterval(() => {
-        const h = hostRef.current;
-        if (!aliveRef.current || !h) return;
-        const now = Date.now();
-        for (const [pid, conn] of [...connsRef.current.entries()]) {
-          if (now - (conn._lastSeen || 0) > 7000) {
-            connsRef.current.delete(pid);
-            try {
-              conn.close();
-            } catch {
-              /* ignore */
-            }
-            h.removePlayer(pid);
-            continue;
-          }
-          if (conn.open) {
-            try {
-              conn.send({ t: 'ping' });
-            } catch {
-              /* ignore */
-            }
-          }
-        }
-      }, 2000);
+      setScreen('room');
       setBusy(null);
       setError('');
-      setScreen('room');
-    });
-    peer.on('connection', (conn) => {
-      if (hostRef.current) acceptConn(conn);
-      else {
-        try {
-          conn.close();
-        } catch {
-          /* ignore */
+      broadcast();
+      lastHostMsgRef.current = Date.now();
+      watchTimerRef.current = setInterval(() => {
+        if (!aliveRef.current || !hostRef.current) {
+          clearInterval(watchTimerRef.current);
+          watchTimerRef.current = null;
+          return;
         }
-      }
+        broadcast();
+        lastHostMsgRef.current = Date.now();
+      }, 2200);
     });
-    peer.on('disconnected', () => {
-      if (peerRef.current !== peer || !aliveRef.current || !hostRef.current) return;
+    peer.on('error', (err) => {
+      if (opened) return;
+      setBusy(null);
+      setError(peerErrorText(err));
+    });
+    setBusy('host');
+    pingTimerRef.current = setInterval(() => {
+      if (!aliveRef.current || !peerRef.current || !isHostRef.current) {
+        clearInterval(pingTimerRef.current);
+        pingTimerRef.current = null;
+        return;
+      }
       try {
-        peer.reconnect();
+        peerRef.current.send({ t: 'ping' });
       } catch {
         /* ignore */
       }
-    });
-    peer.on('error', (err) => {
-      if (peerRef.current !== peer || !aliveRef.current) return;
-      if (err?.type === 'unavailable-id' && !opened && attempt < 5) {
-        peerRef.current = null;
-        try {
-          peer.destroy();
-        } catch {
-          /* ignore */
-        }
-        tryHost(cleanNameValue, attempt + 1);
-        return;
+    }, 8000);
+    joinTimerRef.current = setTimeout(() => {
+      if (busy === 'host' && !opened) {
+        setBusy(null);
+        setError('Timed out while creating the room. Please try again.');
       }
-      cleanupPeer();
-      setBusy(null);
-      setScreen('home');
-      setView(null);
-      setError(peerErrorText(err));
-    });
+    }, JOIN_TIMEOUT_MS);
   };
 
-  const createRoom = (rawName) => {
-    const clean = cleanName(rawName);
-    if (!clean) {
-      setError('Enter your name first.');
+  const tryJoin = (rawCode, cleanNameValue) => {
+    const roomCode = (rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (roomCode.length < 4) {
+      setError('Enter a 4-character room code.');
       return;
     }
-    setError('');
-    setBusy('host');
-    cleanupPeer();
-    tryHost(clean, 0);
-  };
-
-  const joinRoom = (rawCode, rawName) => {
-    const clean = cleanName(rawName);
-    const roomCode = String(rawCode || '').trim().toUpperCase();
-    if (!clean) {
-      setError('Enter your name first.');
+    if (!cleanNameValue || !cleanNameValue.trim()) {
+      setError('Enter your agent name.');
       return;
     }
-    if (!/^[A-Z0-9]{4}$/.test(roomCode)) {
-      setError('Enter the 4-character room code.');
-      return;
-    }
-    setError('');
-    setBusy('join');
-    cleanupPeer();
-
     let peer;
     try {
       peer = new Peer(undefined, peerOptions());
@@ -1571,103 +1664,123 @@ export function OnlineApp({ onExit }) {
       return;
     }
     peerRef.current = peer;
-    let done = false;
-
-    const fail = (msg) => {
-      if (done || !aliveRef.current || peerRef.current !== peer) return;
-      done = true;
-      cleanupPeer();
-      setBusy(null);
-      setScreen('home');
-      setView(null);
-      setError(msg);
-    };
-
-    joinTimerRef.current = setTimeout(() => {
-      fail('Could not find that room. Check the code and that the host is still online.');
-    }, JOIN_TIMEOUT_MS);
-
-    if (watchTimerRef.current) clearInterval(watchTimerRef.current);
-    watchTimerRef.current = setInterval(() => {
-      if (!aliveRef.current || !connRef.current) return;
-      if (lastHostMsgRef.current && Date.now() - lastHostMsgRef.current > 7000) {
-        cleanupPeer();
-        setBusy(null);
-        setScreen('home');
-        setView(null);
-        setError('The connection to the host was lost.');
-      }
-    }, 1500);
-
+    setBusy('join');
     peer.on('open', () => {
-      if (peerRef.current !== peer || done) return;
-      const conn = peer.connect(peerIdFor(roomCode), { reliable: true });
+      if (!aliveRef.current || peerRef.current !== peer) return;
+      const target = peerIdFor(roomCode);
+      const conn = peer.connect(target, { reliable: true });
+      if (!conn) {
+        setBusy(null);
+        setError('Could not reach the room.');
+        return;
+      }
       connRef.current = conn;
       conn.on('open', () => {
-        lastHostMsgRef.current = Date.now();
-        try {
-          conn.send({ t: 'join', name: clean });
-        } catch {
-          fail('Connection failed. Try again.');
-        }
+        conn.send({ t: 'join', name: cleanNameValue.trim() });
       });
       conn.on('data', (msg) => {
-        if (!msg || typeof msg !== 'object' || !aliveRef.current) return;
-        if (connRef.current !== conn) return;
-        lastHostMsgRef.current = Date.now();
-        if (msg.t === 'ping') {
-          try {
-            conn.send({ t: 'pong' });
-          } catch {
-            /* ignore */
-          }
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.t === 'reject') {
+          setBusy(null);
+          setError(msg.error || 'The room did not accept you.');
           return;
         }
         if (msg.t === 'view') {
-          if (joinTimerRef.current) {
-            clearTimeout(joinTimerRef.current);
-            joinTimerRef.current = null;
-          }
-          done = true;
-          setBusy(null);
-          setError('');
           setScreen('room');
           setView(msg.view);
-        } else if (msg.t === 'reject' && !done) {
-          fail(msg.error || 'Could not join that room.');
+          setBusy(null);
+          setError('');
         }
       });
       conn.on('close', () => {
-        if (done && aliveRef.current && connRef.current === conn) {
-          cleanupPeer();
-          setBusy(null);
-          setScreen('home');
-          setView(null);
-          setError('The connection to the host was lost.');
-        }
+        if (screen !== 'room') return;
+        setScreen('home');
+        setView(null);
+        setError('The room connection closed.');
       });
       conn.on('error', () => {
-        fail('Connection failed. Check the room code and try again.');
+        if (screen !== 'room') return;
+        setScreen('home');
+        setView(null);
+        setError('The room connection failed.');
       });
     });
-    peer.on('disconnected', () => {
-      if (done || peerRef.current !== peer || !aliveRef.current) return;
+    peer.on('error', (err) => {
+      setBusy(null);
+      setError(peerErrorText(err));
+    });
+    joinTimerRef.current = setTimeout(() => {
+      if (busy === 'join' && screen === 'home') {
+        setBusy(null);
+        setError('Timed out while joining the room. Check the code and try again.');
+      }
+    }, JOIN_TIMEOUT_MS);
+  };
+
+  const copyCode = () => {
+    const text = code || '';
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
       try {
-        peer.reconnect();
+        document.execCommand('copy');
       } catch {
         /* ignore */
       }
-    });
-    peer.on('error', (err) => {
-      fail(peerErrorText(err));
-    });
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
   };
 
-  const act = (action, data) => {
-    if (isHostRef.current) {
-      hostRef.current?.handleAction('host', action, data);
-      return;
-    }
+  const handleAction = (pid, action, data) => {
+    // Guest actions are handled by the host via onSubmitEvent, onContinueResult, etc.
+    // This is a no-op here; the host processes them.
+  };
+
+  const exitRoom = () => {
+    cleanupPeer();
+    setScreen('home');
+    setView(null);
+    setError('');
+    setBusy(null);
+    onExit();
+  };
+
+  const onLocal = () => {
+    cleanupPeer();
+    onExit();
+  };
+
+  const onOnline = () => {
+    setScreen('home');
+    setView(null);
+    setError('');
+    setBusy(null);
+    setCopied(false);
+    setName('');
+    setCode('');
+  };
+
+  const onJoin = (rawCode, cleanName) => {
+    tryJoin(rawCode, cleanName);
+  };
+
+  const onCreate = (cleanName) => {
+    tryHost(cleanName);
+  };
+
+  const sendAction = (action, data) => {
+    if (isHostRef.current) return;
     const c = connRef.current;
     if (c && c.open) {
       try {
@@ -1678,46 +1791,80 @@ export function OnlineApp({ onExit }) {
     }
   };
 
-  const leave = () => {
-    cleanupPeer();
-    setBusy(null);
-    setScreen('home');
-    setView(null);
-    setError('');
-    setCopied(false);
-  };
-
-  const exitToLanding = () => {
-    cleanupPeer();
-    onExit();
-  };
-
-  const copyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(view?.code || '');
-      setCopied(true);
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  if (screen === 'room' && view) {
-    return <RoomView view={view} act={act} onLeave={leave} onCopy={copyCode} copied={copied} />;
-  }
-
   return (
-    <OnlineHome
-      name={name}
-      setName={setName}
-      code={code}
-      setCode={setCode}
-      onCreate={createRoom}
-      onJoin={joinRoom}
-      onExit={exitToLanding}
-      busy={busy}
-      error={error}
-    />
+    <div className="online-shell">
+      {screen === 'home' ? (
+        <OnlineHome
+          name={name}
+          setName={setName}
+          code={code}
+          setCode={setCode}
+          onCreate={onCreate}
+          onJoin={onJoin}
+          onExit={onExit}
+          busy={busy}
+          error={error}
+        />
+      ) : (
+        <ScreenBody
+          view={view}
+          act={{
+            exit: exitRoom,
+            copyCode,
+            copied: copied,
+            start: () => {
+              const h = hostRef.current;
+              if (h) { h.startGame(); broadcast(); }
+              else sendAction('start');
+            },
+            ready: () => {
+              const h = hostRef.current;
+              if (h) { h.onReady('host'); broadcast(); }
+              else sendAction('ready');
+            },
+            setRoleMode: (data) => {
+              const h = hostRef.current;
+              if (h) { h.setRoleSelection(data?.mode); broadcast(); }
+              else sendAction('setRoleSelection', data);
+            },
+            toggleRole: (data) => {
+              const h = hostRef.current;
+              if (h) { h.toggleRole(data?.roleId); broadcast(); }
+              else sendAction('toggleRole', data);
+            },
+            toggleEvent: (data) => {
+              const h = hostRef.current;
+              if (h) { h.toggleEvent(data?.eventId); broadcast(); }
+              else sendAction('toggleEvent', data);
+            },
+            applyEventPreset: (data) => {
+              const h = hostRef.current;
+              if (h) { h.applyEventPreset(data?.presetId); broadcast(); }
+              else sendAction('applyEventPreset', data);
+            },
+            submitEvent: (data) => {
+              const h = hostRef.current;
+              if (h) { h.onSubmitEvent('host', data); broadcast(); }
+              else sendAction('submitEvent', data);
+            },
+            continueResult: () => {
+              const h = hostRef.current;
+              if (h) { h.onContinueResult('host'); broadcast(); }
+              else sendAction('continueResult');
+            },
+            vote: (data) => {
+              const h = hostRef.current;
+              if (h) { h.onVote('host', data); broadcast(); }
+              else sendAction('vote', data);
+            },
+            playAgain: () => {
+              const h = hostRef.current;
+              if (h) { h.playAgain(); broadcast(); }
+              else sendAction('playAgain');
+            },
+          }}
+        />
+      )}
+    </div>
   );
 }
