@@ -139,22 +139,38 @@ function WaitingDots() {
 }
 
 const VoiceContext = React.createContext(null);
+const ExitContext = React.createContext(null);
 
 function VoiceButton() {
   const voice = useContext(VoiceContext);
+  const onLeave = useContext(ExitContext);
   if (!voice) return null;
   return (
-    <button
-      type="button"
-      className={`o-voice-btn ${voice.on ? 'is-on' : ''}`}
-      disabled={!!voice.busy}
-      onClick={() => {
-        sfx('tap', 0.3);
-        voice.toggle();
-      }}
-    >
-      {voice.on ? 'MUTE' : 'UNMUTE'}
-    </button>
+    <>
+      <button
+        type="button"
+        className={`o-voice-btn ${voice.on ? 'is-on' : ''}`}
+        disabled={!!voice.busy}
+        onClick={() => {
+          sfx('tap', 0.3);
+          voice.toggle();
+        }}
+      >
+        {voice.on ? 'MUTE' : 'UNMUTE'}
+      </button>
+      {onLeave && (
+        <button
+          type="button"
+          className="o-leave"
+          onClick={() => {
+            sfx('tap', 0.3);
+            onLeave();
+          }}
+        >
+          Leave room
+        </button>
+      )}
+    </>
   );
 }
 
@@ -1575,22 +1591,19 @@ function ScreenBody({ view, act, voice }) {
   const withTop = view.phase !== 'end';
   return (
     <VoiceContext.Provider value={voice}>
-      <div className="o-room" data-online-phase={view.phase}>
-        {withTop && <TopBar view={view} />}
-        {voice && voice.error ? (
-          <div className="o-voice-error" role="alert">
-            {voice.error}
+      <ExitContext.Provider value={act.exit}>
+        <div className="o-room" data-online-phase={view.phase}>
+          {withTop && <TopBar view={view} />}
+          {voice && voice.error ? (
+            <div className="o-voice-error" role="alert">
+              {voice.error}
+            </div>
+          ) : null}
+          <div key={view.phase} className="o-phase">
+            {body}
           </div>
-        ) : null}
-        <div key={view.phase} className="o-phase">
-          {body}
         </div>
-        <div className="o-leave-wrap">
-          <button type="button" className="o-leave" onClick={() => { sfx('tap', 0.3); act.exit(); }}>
-            Leave room
-          </button>
-        </div>
-      </div>
+      </ExitContext.Provider>
     </VoiceContext.Provider>
   );
 }
