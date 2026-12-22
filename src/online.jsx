@@ -40,13 +40,37 @@ function turnCredentialsUrl() {
   }
 }
 
-/* Load ICE servers once. With a TURN key, players on different networks can
-   connect through the relay. Without a key, only STUN and the shared PeerJS
-   relay are used. */
+/* Static Metered TURN credentials from build env. They are visible in the
+   browser, which is normal for TURN. */
+function staticTurnServers() {
+  try {
+    const username = import.meta.env.VITE_TURN_USERNAME || '';
+    const credential = import.meta.env.VITE_TURN_PASSWORD || '';
+    if (!username || !credential) return [];
+    const host = import.meta.env.VITE_TURN_HOST || 'standard.relay.metered.ca';
+    return [{
+      urls: [
+        `turn:${host}:80`,
+        `turn:${host}:80?transport=tcp`,
+        `turn:${host}:443`,
+        `turns:${host}:443?transport=tcp`,
+      ],
+      username,
+      credential,
+    }];
+  } catch {
+    return [];
+  }
+}
+
+/* Load ICE servers once. With a TURN key or static TURN login, players on
+   different networks can connect through the relay. Without TURN, only STUN
+   and the shared PeerJS relay are used. */
 function loadIceServers() {
   if (iceServersPromise) return iceServersPromise;
   iceServersPromise = (async () => {
-    const fallback = [...STUN_SERVERS, PEERJS_TURN];
+    const staticTurn = staticTurnServers();
+    const fallback = [...STUN_SERVERS, ...staticTurn, PEERJS_TURN];
     const url = turnCredentialsUrl();
     if (!url) return fallback;
     try {
@@ -57,7 +81,7 @@ function loadIceServers() {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
-          return [...STUN_SERVERS, ...data, PEERJS_TURN];
+          return [...STUN_SERVERS, ...data, ...staticTurn, PEERJS_TURN];
         }
       }
     } catch {

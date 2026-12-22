@@ -85,10 +85,19 @@ Limits to know about:
 
 ### Turn on cross-network relay
 
-Players on different Wi-Fi networks often need a relay server to connect. This app supports a free Metered Open Relay key.
+Players on different Wi-Fi networks often need a relay server to connect. This app supports a Metered TURN relay in two ways.
 
-1. Make a free account at <https://dashboard.metered.ca/signup?tool=turnserver> and copy your TURN API key.
-2. Add the key to the project as a Vite environment variable, then build again:
+**Option A: TURN login (username and password).** In the Metered dashboard, open **TURN Server → Credentials → Create Credential**. Copy the username and password.
+
+```bash
+cd webapp
+printf 'VITE_TURN_USERNAME=username\nVITE_TURN_PASSWORD=password\n' > .env.production
+npm run build
+```
+
+The relay host defaults to `standard.relay.metered.ca` (the free plan). Set `VITE_TURN_HOST` to change it.
+
+**Option B: credential API key.** Copy the key with **Get credential → Show API Key**. Then:
 
 ```bash
 cd webapp
@@ -96,11 +105,11 @@ printf 'VITE_TURN_API_KEY=your-key-here\n' > .env.production
 npm run build
 ```
 
-   For the GitHub Pages deploy, add the same key as a repository secret named `VITE_TURN_API_KEY` (Settings → Secrets and variables → Actions). The workflow passes it to the build. `.env.production` is ignored by git.
+Or test without a build: open the page with `?turnkey=your-key-here` in the URL.
 
-3. Or test without a build: open the page with `?turnkey=your-key-here` in the URL.
+For the GitHub Pages deploy, add the same values as repository secrets (`VITE_TURN_USERNAME`, `VITE_TURN_PASSWORD`, or `VITE_TURN_API_KEY`) under Settings → Secrets and variables → Actions. The workflow passes them to the build. `.env.production` is ignored by git.
 
-When the key is set, the app fetches relay credentials at startup and uses them for all room connections and voice chat. If the key is missing or the fetch fails, the app falls back to STUN only.
+When TURN is set, the app uses it for all room connections and voice chat. The browser can see the TURN login in the page source, so do not publish a paid key. If no TURN is set or the fetch fails, the app falls back to STUN only.
 
 ---
 

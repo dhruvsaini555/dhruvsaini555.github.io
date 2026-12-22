@@ -33,6 +33,8 @@ jobs:
       - name: Build
         env:
           VITE_TURN_API_KEY: ${{ secrets.VITE_TURN_API_KEY }}
+          VITE_TURN_USERNAME: ${{ secrets.VITE_TURN_USERNAME }}
+          VITE_TURN_PASSWORD: ${{ secrets.VITE_TURN_PASSWORD }}
         run: npm run build
 
       - name: Upload Pages artifact
