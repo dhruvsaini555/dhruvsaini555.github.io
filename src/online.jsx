@@ -577,9 +577,17 @@ function LobbyView({ view, act, onLeave, onCopy, copied }) {
 
 
 function TopBar({ view }) {
+  const voice = useContext(VoiceContext);
+  const speakers = (voice && voice.speakers) || [];
   return (
     <div className="o-topbar">
       <span className="o-chip">ROOM {view.code}</span>
+      {speakers.length > 0 && (
+        <span className="o-speaking" role="status" aria-live="polite">
+          <i className="o-speaking-dot" />
+          {speakers.join(', ')} {speakers.length > 1 ? 'are talking' : 'is talking'}
+        </span>
+      )}
       <span className="o-chip o-chip--you">
         {view.you.name}
         {view.you.isHost ? ' · HOST' : ''}
@@ -1495,6 +1503,11 @@ function ScreenBody({ view, act, voice }) {
     <VoiceContext.Provider value={voice}>
       <div className="o-room" data-online-phase={view.phase}>
         {withTop && <TopBar view={view} />}
+        {voice && voice.error ? (
+          <div className="o-voice-error" role="alert">
+            {voice.error}
+          </div>
+        ) : null}
         <div key={view.phase} className="o-phase">
           {body}
         </div>
@@ -1516,6 +1529,8 @@ export function OnlineApp({ onExit }) {
   const [code, setCode] = useState('');
   const [voiceOn, setVoiceOn] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+  const [speakers, setSpeakers] = useState([]);
 
   const peerRef = useRef(null);
   const hostRef = useRef(null);
@@ -1534,6 +1549,51 @@ export function OnlineApp({ onExit }) {
   const audioElsRef = useRef(new Map());
   const rosterRef = useRef([]);
   const voiceOnRef = useRef(false);
+  const audioCtxRef = useRef(null);
+  const analysersRef = useRef(new Map());
+  const speakingUntilRef = useRef(new Map());
+  const selfNameRef = useRef('');
+  const peerNamesRef = useRef(new Map());
+
+  const ensureAudioContext = () => {
+    try {
+      if (!audioCtxRef.current) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtxRef.current = new AC();
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        audioCtxRef.current.resume().catch(() => {});
+      }
+      return audioCtxRef.current;
+    } catch {
+      return null;
+    }
+  };
+
+  const setupAnalyser = (key, stream) => {
+    if (!stream || analysersRef.current.has(key)) return;
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    try {
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.7;
+      source.connect(analyser);
+      analysersRef.current.set(key, {
+        analyser,
+        data: new Uint8Array(analyser.frequencyBinCount),
+      });
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const removeAnalyser = (key) => {
+    analysersRef.current.delete(key);
+    speakingUntilRef.current.delete(key);
+  };
 
   const removeRemoteAudio = (peerId) => {
     const el = audioElsRef.current.get(peerId);
@@ -1561,6 +1621,7 @@ export function OnlineApp({ onExit }) {
       audioElsRef.current.set(peerId, el);
     }
     if (el.srcObject !== stream) el.srcObject = stream;
+    setupAnalyser(peerId, stream);
     const played = el.play();
     if (played && played.catch) played.catch(() => {});
   };
@@ -1575,12 +1636,15 @@ export function OnlineApp({ onExit }) {
         /* ignore */
       }
     }
+    removeAnalyser(peerId);
     removeRemoteAudio(peerId);
   };
 
   const closeAllVoice = () => {
     for (const pid of [...callsRef.current.keys()]) closeVoiceCall(pid);
     for (const pid of [...audioElsRef.current.keys()]) removeRemoteAudio(pid);
+    analysersRef.current.clear();
+    speakingUntilRef.current.clear();
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((t) => {
         try {
@@ -1602,12 +1666,14 @@ export function OnlineApp({ onExit }) {
     call.on('close', () => {
       if (callsRef.current.get(peerId) === call) {
         callsRef.current.delete(peerId);
+        removeAnalyser(peerId);
         removeRemoteAudio(peerId);
       }
     });
     call.on('error', () => {
       if (callsRef.current.get(peerId) === call) {
         callsRef.current.delete(peerId);
+        removeAnalyser(peerId);
         removeRemoteAudio(peerId);
       }
     });
@@ -1651,6 +1717,7 @@ export function OnlineApp({ onExit }) {
 
   const toggleVoice = async () => {
     if (voiceBusy) return;
+    setVoiceError('');
     if (voiceOnRef.current) {
       voiceOnRef.current = false;
       setVoiceOn(false);
@@ -1658,8 +1725,12 @@ export function OnlineApp({ onExit }) {
       if (stream) stream.getAudioTracks().forEach((t) => { t.enabled = false; });
       return;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setVoiceError('This browser cannot use the microphone. Try a newer browser.');
+      return;
+    }
     setVoiceBusy(true);
+    ensureAudioContext();
     try {
       const hadStream = !!localStreamRef.current;
       let stream = localStreamRef.current;
@@ -1678,21 +1749,39 @@ export function OnlineApp({ onExit }) {
         localStreamRef.current = stream;
       }
       stream.getAudioTracks().forEach((t) => { t.enabled = true; });
+      setupAnalyser('self', stream);
       voiceOnRef.current = true;
       setVoiceOn(true);
       if (!hadStream) {
         for (const pid of [...callsRef.current.keys()]) closeVoiceCall(pid);
       }
       syncVoiceMembers();
-    } catch {
-      /* Permission denied or no microphone: stay muted. */
+    } catch (err) {
+      const errName = err && err.name;
+      let msg = 'Microphone access was denied. Allow microphone access in your browser, then press UNMUTE again.';
+      if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+        msg = 'No microphone was found. Connect a microphone, then press UNMUTE again.';
+      } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+        msg = 'Your microphone is busy in another app. Close that app, then press UNMUTE again.';
+      } else if (errName === 'SecurityError') {
+        msg = 'Microphone access is blocked on this page. Allow microphone access, then press UNMUTE again.';
+      }
+      if (aliveRef.current) setVoiceError(msg);
     } finally {
-      setVoiceBusy(false);
+      if (aliveRef.current) setVoiceBusy(false);
     }
   };
 
   const cleanupPeer = () => {
     closeAllVoice();
+    if (audioCtxRef.current) {
+      try {
+        audioCtxRef.current.close();
+      } catch {
+        /* ignore */
+      }
+      audioCtxRef.current = null;
+    }
     if (joinTimerRef.current) {
       clearTimeout(joinTimerRef.current);
       joinTimerRef.current = null;
@@ -1746,10 +1835,49 @@ export function OnlineApp({ onExit }) {
   }, []);
 
   useEffect(() => {
-    rosterRef.current = (view && view.players) || [];
+    const roster = (view && view.players) || [];
+    rosterRef.current = roster;
+    selfNameRef.current = (view && view.you && view.you.name) || '';
+    const names = new Map();
+    for (const p of roster) if (p && p.peerId) names.set(p.peerId, p.name);
+    peerNamesRef.current = names;
     syncVoiceMembers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
+
+  useEffect(() => {
+    if (screen !== 'room') {
+      setSpeakers((prev) => (prev.length ? [] : prev));
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      const now = Date.now();
+      for (const [key, item] of analysersRef.current) {
+        if (key === 'self' && !voiceOnRef.current) continue;
+        const data = item.data;
+        item.analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        if (rms > 0.025) speakingUntilRef.current.set(key, now + 900);
+      }
+      const active = [];
+      for (const [key, until] of [...speakingUntilRef.current.entries()]) {
+        if (until > now && (key !== 'self' || voiceOnRef.current)) {
+          const name = key === 'self' ? selfNameRef.current : peerNamesRef.current.get(key) || '';
+          if (name && !active.includes(name)) active.push(name);
+        } else if (until <= now) {
+          speakingUntilRef.current.delete(key);
+        }
+      }
+      active.sort();
+      setSpeakers((prev) => (prev.join('|') === active.join('|') ? prev : active));
+    }, 100);
+    return () => clearInterval(timer);
+  }, [screen]);
 
   const broadcast = () => {
     const h = hostRef.current;
@@ -1986,6 +2114,8 @@ export function OnlineApp({ onExit }) {
     cleanupPeer();
     setVoiceOn(false);
     setVoiceBusy(false);
+    setVoiceError('');
+    setSpeakers([]);
     setScreen('home');
     setView(null);
     setError('');
@@ -2002,6 +2132,8 @@ export function OnlineApp({ onExit }) {
     cleanupPeer();
     setVoiceOn(false);
     setVoiceBusy(false);
+    setVoiceError('');
+    setSpeakers([]);
     setScreen('home');
     setView(null);
     setError('');
@@ -2048,7 +2180,7 @@ export function OnlineApp({ onExit }) {
       ) : (
         <ScreenBody
           view={view}
-          voice={{ on: voiceOn, busy: voiceBusy, toggle: toggleVoice }}
+          voice={{ on: voiceOn, busy: voiceBusy, error: voiceError, speakers, toggle: toggleVoice }}
           act={{
             exit: exitRoom,
             copyCode,
