@@ -8,7 +8,16 @@ import { eventImg, statusImg, uiImg, logoImg, Block, Heading } from './ui';
 const ROT = [-1.4, 1.1, -0.7, 1.5, -1.1, 0.8, -1.6, 0.6, -0.9, 1.2];
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_PREFIX = 'trplagt-v1-';
-const JOIN_TIMEOUT_MS = 14000;
+const JOIN_TIMEOUT_MS = 25000;
+const STUN_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+];
+const PEERJS_TURN = {
+  urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'],
+  username: 'peerjs',
+  credential: 'peerjsp',
+};
 
 function makeCode() {
   let s = '';
@@ -17,7 +26,49 @@ function makeCode() {
 }
 const peerIdFor = (code) => ROOM_PREFIX + String(code).toLowerCase();
 
-function peerOptions() {
+let iceServersPromise = null;
+
+function turnCredentialsUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const key = params.get('turnkey') || import.meta.env.VITE_TURN_API_KEY || '';
+    if (!key) return '';
+    const app = import.meta.env.VITE_TURN_APP || 'triple-agent';
+    return `https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`;
+  } catch {
+    return '';
+  }
+}
+
+/* Load ICE servers once. With a TURN key, players on different networks can
+   connect through the relay. Without a key, only STUN and the shared PeerJS
+   relay are used. */
+function loadIceServers() {
+  if (iceServersPromise) return iceServersPromise;
+  iceServersPromise = (async () => {
+    const fallback = [...STUN_SERVERS, PEERJS_TURN];
+    const url = turnCredentialsUrl();
+    if (!url) return fallback;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 6000);
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          return [...STUN_SERVERS, ...data, PEERJS_TURN];
+        }
+      }
+    } catch {
+      /* use fallback */
+    }
+    return fallback;
+  })();
+  return iceServersPromise;
+}
+
+function peerOptions(iceServers) {
   let custom = null;
   try {
     const raw = new URLSearchParams(window.location.search).get('peerserver');
@@ -28,7 +79,8 @@ function peerOptions() {
   } catch {
     /* ignore */
   }
-  return custom || { debug: 0 };
+  const config = { iceServers, sdpSemantics: 'unified-plan' };
+  return custom ? { ...custom, config } : { debug: 0, config };
 }
 
 function peerErrorText(err) {
@@ -1538,6 +1590,8 @@ export function OnlineApp({ onExit }) {
   const connRef = useRef(null);
   const isHostRef = useRef(false);
   const guestSeqRef = useRef(0);
+  const joinSeqRef = useRef(0);
+  const screenRef = useRef('home');
   const joinTimerRef = useRef(null);
   const aliveRef = useRef(true);
   const copyTimerRef = useRef(null);
@@ -1773,6 +1827,7 @@ export function OnlineApp({ onExit }) {
   };
 
   const cleanupPeer = () => {
+    joinSeqRef.current += 1;
     closeAllVoice();
     if (audioCtxRef.current) {
       try {
@@ -1823,6 +1878,10 @@ export function OnlineApp({ onExit }) {
       }
     }
   };
+
+  useEffect(() => {
+    screenRef.current = screen;
+  }, [screen]);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -1944,11 +2003,16 @@ export function OnlineApp({ onExit }) {
     });
   };
 
-  const tryHost = (cleanNameValue, attempt) => {
+  const tryHost = async (cleanNameValue) => {
+    const seq = ++joinSeqRef.current;
+    setBusy('host');
+    setError('');
+    const iceServers = await loadIceServers();
+    if (!aliveRef.current || seq !== joinSeqRef.current) return;
     const roomCode = makeCode();
     let peer;
     try {
-      peer = new Peer(peerIdFor(roomCode), peerOptions());
+      peer = new Peer(peerIdFor(roomCode), peerOptions(iceServers));
     } catch {
       setBusy(null);
       setError(peerErrorText({}));
@@ -1956,9 +2020,16 @@ export function OnlineApp({ onExit }) {
     }
     peerRef.current = peer;
     let opened = false;
+    const clearJoinTimer = () => {
+      if (joinTimerRef.current) {
+        clearTimeout(joinTimerRef.current);
+        joinTimerRef.current = null;
+      }
+    };
     peer.on('open', () => {
       if (!aliveRef.current || peerRef.current !== peer || hostRef.current) return;
       opened = true;
+      clearJoinTimer();
       peer.on('connection', acceptConn);
       peer.on('call', handleIncomingCall);
       const h = new OnlineHost({ code: roomCode, name: cleanNameValue });
@@ -1983,10 +2054,10 @@ export function OnlineApp({ onExit }) {
     });
     peer.on('error', (err) => {
       if (opened) return;
+      clearJoinTimer();
       setBusy(null);
       setError(peerErrorText(err));
     });
-    setBusy('host');
     pingTimerRef.current = setInterval(() => {
       if (!aliveRef.current || !peerRef.current || !isHostRef.current) {
         clearInterval(pingTimerRef.current);
@@ -2000,14 +2071,15 @@ export function OnlineApp({ onExit }) {
       }
     }, 8000);
     joinTimerRef.current = setTimeout(() => {
-      if (busy === 'host' && !opened) {
+      if (!opened && peerRef.current === peer) {
+        cleanupPeer();
         setBusy(null);
-        setError('Timed out while creating the room. Please try again.');
+        setError('Timed out while creating the room. Check your internet connection and try again.');
       }
     }, JOIN_TIMEOUT_MS);
   };
 
-  const tryJoin = (rawCode, cleanNameValue) => {
+  const tryJoin = async (rawCode, cleanNameValue) => {
     const roomCode = (rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
     if (roomCode.length < 4) {
       setError('Enter a 4-character room code.');
@@ -2017,22 +2089,35 @@ export function OnlineApp({ onExit }) {
       setError('Enter your agent name.');
       return;
     }
+    const seq = ++joinSeqRef.current;
+    setBusy('join');
+    setError('');
+    const iceServers = await loadIceServers();
+    if (!aliveRef.current || seq !== joinSeqRef.current) return;
     let peer;
     try {
-      peer = new Peer(undefined, peerOptions());
+      peer = new Peer(undefined, peerOptions(iceServers));
     } catch {
       setBusy(null);
       setError(peerErrorText({}));
       return;
     }
     peerRef.current = peer;
-    setBusy('join');
+    const clearJoinTimer = () => {
+      if (joinTimerRef.current) {
+        clearTimeout(joinTimerRef.current);
+        joinTimerRef.current = null;
+      }
+    };
+    let opened = false;
     peer.on('open', () => {
       if (!aliveRef.current || peerRef.current !== peer) return;
+      opened = true;
       peer.on('call', handleIncomingCall);
       const target = peerIdFor(roomCode);
       const conn = peer.connect(target, { reliable: true });
       if (!conn) {
+        clearJoinTimer();
         setBusy(null);
         setError('Could not reach the room.');
         return;
@@ -2044,11 +2129,13 @@ export function OnlineApp({ onExit }) {
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
         if (msg.t === 'reject') {
+          clearJoinTimer();
           setBusy(null);
           setError(msg.error || 'The room did not accept you.');
           return;
         }
         if (msg.t === 'view') {
+          clearJoinTimer();
           setScreen('room');
           setView(msg.view);
           setBusy(null);
@@ -2056,27 +2143,36 @@ export function OnlineApp({ onExit }) {
         }
       });
       conn.on('close', () => {
-        if (screen !== 'room') return;
+        if (screenRef.current !== 'room') return;
+        clearJoinTimer();
         setScreen('home');
         setView(null);
         setError('The room connection closed.');
       });
       conn.on('error', () => {
-        if (screen !== 'room') return;
+        clearJoinTimer();
+        setBusy(null);
+        if (screenRef.current !== 'room') {
+          setError('Could not connect to the room. Check your internet connection and try again.');
+          return;
+        }
         setScreen('home');
         setView(null);
         setError('The room connection failed.');
       });
     });
     peer.on('error', (err) => {
+      if (opened && screenRef.current === 'room') return;
+      if (opened && err?.type !== 'peer-unavailable' && err?.type !== 'network') return;
+      clearJoinTimer();
       setBusy(null);
       setError(peerErrorText(err));
     });
     joinTimerRef.current = setTimeout(() => {
-      if (busy === 'join' && screen === 'home') {
-        setBusy(null);
-        setError('Timed out while joining the room. Check the code and try again.');
-      }
+      if (peerRef.current !== peer || screenRef.current === 'room') return;
+      cleanupPeer();
+      setBusy(null);
+      setError('Timed out while joining the room. Check the code and your internet connection, then try again.');
     }, JOIN_TIMEOUT_MS);
   };
 

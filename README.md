@@ -76,12 +76,31 @@ On a laptop or desktop screen, the game shows the portrait game board on the lef
 
 ## Is it really free?
 
-Yes. Online play uses **WebRTC** (direct device-to-device connections) through the free public **PeerJS** server, which only helps players find each other at the start. There are no accounts, no API keys, and no paid hosting.
+Yes. Online play uses **WebRTC** (direct device-to-device connections) through the free public **PeerJS** server, which only helps players find each other at the start. There are no accounts and no paid hosting.
 
 Limits to know about:
 - The host's device must stay online for the whole game.
 - Players connect directly to each other, so they can see each other's IP addresses.
-- Some strict networks (for example, some office or mobile networks) block direct connections. Those networks would need a relay server (TURN), and free relay servers are not reliable.
+- Some networks (for example, mobile data or strict office Wi-Fi) block direct connections. For those networks the app can use a relay server (TURN). Add a free Metered Open Relay API key to turn on the relay. See **Turn on cross-network relay** below.
+
+### Turn on cross-network relay
+
+Players on different Wi-Fi networks often need a relay server to connect. This app supports a free Metered Open Relay key.
+
+1. Make a free account at <https://dashboard.metered.ca/signup?tool=turnserver> and copy your TURN API key.
+2. Add the key to the project as a Vite environment variable, then build again:
+
+```bash
+cd webapp
+printf 'VITE_TURN_API_KEY=your-key-here\n' > .env.production
+npm run build
+```
+
+   For the GitHub Pages deploy, add the same key as a repository secret named `VITE_TURN_API_KEY` (Settings → Secrets and variables → Actions). The workflow passes it to the build. `.env.production` is ignored by git.
+
+3. Or test without a build: open the page with `?turnkey=your-key-here` in the URL.
+
+When the key is set, the app fetches relay credentials at startup and uses them for all room connections and voice chat. If the key is missing or the fetch fails, the app falls back to STUN only.
 
 ---
 
@@ -192,7 +211,8 @@ This keeps the same rule as the original game: one agent is shown, in secret, an
 
 ## Project docs
 
-See [process.md](./process.md) for the full tech stack, architecture, online protocol, and file structure.
+- [process.md](./process.md) — full tech stack, architecture, online protocol, and file structure.
+- [APK_TO_WEB.md](./APK_TO_WEB.md) — step-by-step record of how the Android APK was turned into this web app and deployed on GitHub Pages.
 
 ---
 

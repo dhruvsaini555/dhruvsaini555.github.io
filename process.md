@@ -151,6 +151,7 @@ Local flow: `title → register → briefing → roleGuard → role → roleGuar
 - Guests open a reliable PeerJS data connection to that id and send `{ t: "join", name }`.
 - The host checks the name (not empty, not taken, room not full) and either sends a private view or `{ t: "reject", error }`.
 - By default PeerJS uses its free public cloud server. Add `?peerserver=host:port` to the URL to use a local PeerJS server for tests.
+- ICE servers: `loadIceServers()` in `src/online.jsx` always adds Google and Cloudflare STUN plus the shared PeerJS relay. If `VITE_TURN_API_KEY` (build env) or `?turnkey=` (URL) is set, it fetches Metered Open Relay credentials from `https://<app>.metered.live/api/v1/turn/credentials` and adds them. This is needed when players are on different networks and direct connections fail. The result is cached for the page lifetime.
 
 ### 6.3 Messages
 
@@ -291,3 +292,9 @@ To test online play without the public server:
 - A guest who is marked offline stays in the end screen as a normal player but is removed on Play Again.
 - Strict NAT networks may need a TURN relay for direct connections.
 - Online mode has no chat or reconnect-to-room feature; if a guest leaves, they join again with a new name.
+
+---
+
+## 10. How this app was rebuilt from the APK
+
+See [APK_TO_WEB.md](./APK_TO_WEB.md) for the full rebuild record: APK decoding, C# decompilation, Unity data and layout extraction, asset export, web build, online and voice additions, GitHub Pages setup, and lessons learned.
