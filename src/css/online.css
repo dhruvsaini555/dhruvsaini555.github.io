@@ -238,6 +238,47 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+.o-btn-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.o-voice-btn {
+  font-family: var(--header);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 1px;
+  padding: 18px 30px 22px;
+  border: none;
+  border-radius: 8px;
+  background: var(--brown);
+  color: #f6efdc;
+  box-shadow: 9px 9px 0 var(--shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+  transform: rotate(1deg);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+  white-space: nowrap;
+}
+.o-voice-btn.is-on {
+  background: #a3261c;
+  color: #fff7ec;
+}
+.o-voice-btn:hover:not(:disabled) {
+  transform: rotate(0deg) translateY(-2px);
+}
+.o-voice-btn:active:not(:disabled) {
+  transform: translate(5px, 5px);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+.o-voice-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
 .o-bottom--result .o-btn {
   font-size: 48px;
   padding: 16px 54px 21px;

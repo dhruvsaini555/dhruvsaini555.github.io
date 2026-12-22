@@ -62,7 +62,7 @@ export class OnlineHost {
   }
 
   // ---------- lobby ----------
-  addPlayer(id, rawName) {
+  addPlayer(id, rawName, peerId = '') {
     if (this.phase !== 'lobby') return { ok: false, error: 'This game has already started.' };
     const name = cleanName(rawName);
     if (!name) return { ok: false, error: 'Enter your name first.' };
@@ -72,7 +72,7 @@ export class OnlineHost {
     if (this.players.length >= MAX_PLAYERS) {
       return { ok: false, error: `This room is full (${MAX_PLAYERS} players max).` };
     }
-    this.players.push({ id, name, offline: false });
+    this.players.push({ id, name, offline: false, peerId });
     this.publish();
     return { ok: true, name };
   }
@@ -551,7 +551,7 @@ export class OnlineHost {
         name: me?.name || '',
         isHost: playerId === this.hostRecord()?.id,
       },
-      players: this.players.map((p) => ({ id: p.id, name: p.name, offline: !!p.offline })),
+      players: this.players.map((p) => ({ id: p.id, name: p.name, offline: !!p.offline, peerId: p.peerId || '' })),
       minPlayers: MIN_PLAYERS,
       maxPlayers: MAX_PLAYERS,
       youReady: this.ready.has(playerId),

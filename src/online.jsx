@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import Peer from 'peerjs';
 import { OnlineHost, cleanName, MIN_PLAYERS, MAX_PLAYERS } from './onlineHost';
 import { S } from './engine';
@@ -59,6 +59,36 @@ function WaitingDots() {
       <i />
       <i />
     </span>
+  );
+}
+
+const VoiceContext = React.createContext(null);
+
+function VoiceButton() {
+  const voice = useContext(VoiceContext);
+  if (!voice) return null;
+  return (
+    <button
+      type="button"
+      className={`o-voice-btn ${voice.on ? 'is-on' : ''}`}
+      disabled={!!voice.busy}
+      onClick={() => {
+        sfx('tap', 0.3);
+        voice.toggle();
+      }}
+    >
+      {voice.on ? 'MUTE' : 'UNMUTE'}
+    </button>
+  );
+}
+
+function VoiceDock() {
+  return (
+    <div className="o-bottom o-bottom--voice">
+      <div className="o-btn-row">
+        <VoiceButton />
+      </div>
+    </div>
   );
 }
 
@@ -516,24 +546,27 @@ function LobbyView({ view, act, onLeave, onCopy, copied }) {
       </div>
 
       <div className="o-bottom">
-        {view.you.isHost ? (
-          <button
-            type="button"
-            className="o-btn"
-            disabled={!view.canStart}
-            onClick={() => {
-              sfx('tap', 0.35);
-              act.start();
-            }}
-          >
-            START GAME
-          </button>
-        ) : (
-          <div className="o-waiting-inline">
-            WAITING FOR THE HOST
-            <WaitingDots />
-          </div>
-        )}
+        <div className="o-btn-row">
+          {view.you.isHost ? (
+            <button
+              type="button"
+              className="o-btn"
+              disabled={!view.canStart}
+              onClick={() => {
+                sfx('tap', 0.35);
+                act.start();
+              }}
+            >
+              START GAME
+            </button>
+          ) : (
+            <div className="o-waiting-inline">
+              WAITING FOR THE HOST
+              <WaitingDots />
+            </div>
+          )}
+          <VoiceButton />
+        </div>
         <button type="button" className="o-leave" onClick={onLeave}>
           Leave room
         </button>
@@ -563,23 +596,26 @@ function ReadyBar({ view, act, label = 'READY', variant = '' }) {
       <div className="o-ready-count">
         {readyCount} of {conn.length} ready
       </div>
-      {view.youReady ? (
-        <div className="o-waiting-inline">
-          WAITING FOR OTHERS
-          <WaitingDots />
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="o-btn"
-          onClick={() => {
-            sfx('tap', 0.3);
-            act.ready();
-          }}
-        >
-          {label}
-        </button>
-      )}
+      <div className="o-btn-row">
+        {view.youReady ? (
+          <div className="o-waiting-inline">
+            WAITING FOR OTHERS
+            <WaitingDots />
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="o-btn"
+            onClick={() => {
+              sfx('tap', 0.3);
+              act.ready();
+            }}
+          >
+            {label}
+          </button>
+        )}
+        <VoiceButton />
+      </div>
     </div>
   );
 }
@@ -637,6 +673,7 @@ function RoleView({ view, act }) {
       <div className="screen o-screen o-role">
         <Heading>YOUR ROLE</Heading>
         <WaitingCard title="Waiting for the others" sub="Your role is not ready yet." icon="passport" />
+        <VoiceDock />
       </div>
     );
   }
@@ -784,17 +821,20 @@ function ActiveEvent({ ev, act }) {
         </div>
         <div className="o-bottom">
           <div className="o-ready-count">{ev.progress}</div>
-          <button
-            type="button"
-            className="o-btn"
-            disabled={!ok}
-            onClick={() => {
-              sfx('tap', 0.3);
-              act.submitEvent({ picked });
-            }}
-          >
-            CONFIRM
-          </button>
+          <div className="o-btn-row">
+            <button
+              type="button"
+              className="o-btn"
+              disabled={!ok}
+              onClick={() => {
+                sfx('tap', 0.3);
+                act.submitEvent({ picked });
+              }}
+            >
+              CONFIRM
+            </button>
+            <VoiceButton />
+          </div>
         </div>
       </div>
     );
@@ -927,17 +967,20 @@ function ActiveEvent({ ev, act }) {
       <div className="o-scroll o-center">{body}</div>
       <div className="o-bottom">
         <div className="o-ready-count">{bottomHint}</div>
-        <button
-          type="button"
-          className="o-btn"
-          disabled={confirmDisabled}
-          onClick={() => {
-            sfx('tap', 0.3);
-            act.submitEvent(payload);
-          }}
-        >
-          {confirmLabel}
-        </button>
+        <div className="o-btn-row">
+          <button
+            type="button"
+            className="o-btn"
+            disabled={confirmDisabled}
+            onClick={() => {
+              sfx('tap', 0.3);
+              act.submitEvent(payload);
+            }}
+          >
+            {confirmLabel}
+          </button>
+          <VoiceButton />
+        </div>
       </div>
     </div>
   );
@@ -955,6 +998,7 @@ function OpEventView({ view, act }) {
           sub="Wait for them to finish on their device."
           icon="twoMen"
         />
+        <VoiceDock />
       </div>
     );
   }
@@ -974,6 +1018,7 @@ function OpResultView({ view, act }) {
           sub={view.share ? 'Their screen shows the confession.' : 'Wait for them to finish on their device.'}
           icon="twoMen"
         />
+        <VoiceDock />
       </div>
     );
   }
@@ -996,16 +1041,19 @@ function OpResultView({ view, act }) {
         </div>
         <div className="o-bottom">
           <div className="o-ready-count">{r.progress}</div>
-          <button
-            type="button"
-            className="o-btn"
-            onClick={() => {
-              sfx('tap', 0.3);
-              act.continueResult();
-            }}
-          >
-            CONTINUE
-          </button>
+          <div className="o-btn-row">
+            <button
+              type="button"
+              className="o-btn"
+              onClick={() => {
+                sfx('tap', 0.3);
+                act.continueResult();
+              }}
+            >
+              CONTINUE
+            </button>
+            <VoiceButton />
+          </div>
         </div>
       </div>
     );
@@ -1028,16 +1076,19 @@ function OpResultView({ view, act }) {
         </div>
         <div className="o-bottom">
           <div className="o-ready-count">{r.progress}</div>
-          <button
-            type="button"
-            className="o-btn"
-            onClick={() => {
-              sfx('tap', 0.3);
-              act.continueResult();
-            }}
-          >
-            CONFIRM
-          </button>
+          <div className="o-btn-row">
+            <button
+              type="button"
+              className="o-btn"
+              onClick={() => {
+                sfx('tap', 0.3);
+                act.continueResult();
+              }}
+            >
+              CONFIRM
+            </button>
+            <VoiceButton />
+          </div>
         </div>
       </div>
     );
@@ -1064,16 +1115,19 @@ function OpResultView({ view, act }) {
       </div>
       <div className="o-bottom">
         <div className="o-ready-count">{r.progress}</div>
-        <button
-          type="button"
-          className="o-btn"
-          onClick={() => {
-            sfx('tap', 0.3);
-            act.continueResult();
-          }}
-        >
-          CONTINUE
-        </button>
+        <div className="o-btn-row">
+          <button
+            type="button"
+            className="o-btn"
+            onClick={() => {
+              sfx('tap', 0.3);
+              act.continueResult();
+            }}
+          >
+            CONTINUE
+          </button>
+          <VoiceButton />
+        </div>
       </div>
     </div>
   );
@@ -1114,6 +1168,7 @@ function VoteTurnView({ view, act }) {
           sub={`Vote ${view.voteNumber} of ${view.voteTotal}`}
           img={uiImg('Accusation')}
         />
+        <VoiceDock />
       </div>
     );
   }
@@ -1156,17 +1211,20 @@ function VoteTurnView({ view, act }) {
         <div className="o-ready-count">
           {view.defector ? 'You cannot vote.' : 'Choose one agent.'}
         </div>
-        <button
-          type="button"
-          className="o-btn"
-          disabled={!view.defector && pick == null}
-          onClick={() => {
-            sfx('tap', 0.3);
-            act.vote(view.defector ? {} : { pick });
-          }}
-        >
-          {view.defector ? 'PASS' : 'CONFIRM VOTE'}
-        </button>
+        <div className="o-btn-row">
+          <button
+            type="button"
+            className="o-btn"
+            disabled={!view.defector && pick == null}
+            onClick={() => {
+              sfx('tap', 0.3);
+              act.vote(view.defector ? {} : { pick });
+            }}
+          >
+            {view.defector ? 'PASS' : 'CONFIRM VOTE'}
+          </button>
+          <VoiceButton />
+        </div>
       </div>
     </div>
   );
@@ -1351,23 +1409,26 @@ function EndView({ view, act, onLeave }) {
         <div className="end-bottom-space" />
       </div>
       <div className="o-bottom o-bottom--end">
-        {view.you.isHost ? (
-          <button
-            type="button"
-            className="o-btn"
-            onClick={() => {
-              sfx('tap', 0.35);
-              act.playAgain();
-            }}
-          >
-            PLAY AGAIN
-          </button>
-        ) : (
-          <div className="o-waiting-inline">
-            WAITING FOR THE HOST
-            <WaitingDots />
-          </div>
-        )}
+        <div className="o-btn-row">
+          {view.you.isHost ? (
+            <button
+              type="button"
+              className="o-btn"
+              onClick={() => {
+                sfx('tap', 0.35);
+                act.playAgain();
+              }}
+            >
+              PLAY AGAIN
+            </button>
+          ) : (
+            <div className="o-waiting-inline">
+              WAITING FOR THE HOST
+              <WaitingDots />
+            </div>
+          )}
+          <VoiceButton />
+        </div>
         <button type="button" className="o-leave" onClick={onLeave}>
           Leave room
         </button>
@@ -1379,7 +1440,7 @@ function EndView({ view, act, onLeave }) {
 /* ------------------------------------------------------------------ */
 /* Screen body                                                         */
 /* ------------------------------------------------------------------ */
-function ScreenBody({ view, act }) {
+function ScreenBody({ view, act, voice }) {
   if (!view) {
     return (
       <div className="screen o-screen">
@@ -1431,12 +1492,14 @@ function ScreenBody({ view, act }) {
   }
   const withTop = view.phase !== 'end';
   return (
-    <div className="o-room" data-online-phase={view.phase}>
-      {withTop && <TopBar view={view} />}
-      <div key={view.phase} className="o-phase">
-        {body}
+    <VoiceContext.Provider value={voice}>
+      <div className="o-room" data-online-phase={view.phase}>
+        {withTop && <TopBar view={view} />}
+        <div key={view.phase} className="o-phase">
+          {body}
+        </div>
       </div>
-    </div>
+    </VoiceContext.Provider>
   );
 }
 
@@ -1451,6 +1514,8 @@ export function OnlineApp({ onExit }) {
   const [copied, setCopied] = useState(false);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
 
   const peerRef = useRef(null);
   const hostRef = useRef(null);
@@ -1464,8 +1529,170 @@ export function OnlineApp({ onExit }) {
   const pingTimerRef = useRef(null);
   const watchTimerRef = useRef(null);
   const lastHostMsgRef = useRef(0);
+  const localStreamRef = useRef(null);
+  const callsRef = useRef(new Map());
+  const audioElsRef = useRef(new Map());
+  const rosterRef = useRef([]);
+  const voiceOnRef = useRef(false);
+
+  const removeRemoteAudio = (peerId) => {
+    const el = audioElsRef.current.get(peerId);
+    if (el) {
+      try {
+        el.srcObject = null;
+        el.remove();
+      } catch {
+        /* ignore */
+      }
+      audioElsRef.current.delete(peerId);
+    }
+  };
+
+  const attachRemoteAudio = (peerId, stream) => {
+    if (!stream) return;
+    let el = audioElsRef.current.get(peerId);
+    if (!el) {
+      el = document.createElement('audio');
+      el.autoplay = true;
+      el.playsInline = true;
+      el.setAttribute('playsinline', '');
+      el.style.display = 'none';
+      document.body.appendChild(el);
+      audioElsRef.current.set(peerId, el);
+    }
+    if (el.srcObject !== stream) el.srcObject = stream;
+    const played = el.play();
+    if (played && played.catch) played.catch(() => {});
+  };
+
+  const closeVoiceCall = (peerId) => {
+    const call = callsRef.current.get(peerId);
+    if (call) {
+      callsRef.current.delete(peerId);
+      try {
+        call.close();
+      } catch {
+        /* ignore */
+      }
+    }
+    removeRemoteAudio(peerId);
+  };
+
+  const closeAllVoice = () => {
+    for (const pid of [...callsRef.current.keys()]) closeVoiceCall(pid);
+    for (const pid of [...audioElsRef.current.keys()]) removeRemoteAudio(pid);
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach((t) => {
+        try {
+          t.stop();
+        } catch {
+          /* ignore */
+        }
+      });
+      localStreamRef.current = null;
+    }
+    voiceOnRef.current = false;
+  };
+
+  const registerVoiceCall = (peerId, call) => {
+    callsRef.current.set(peerId, call);
+    call.on('stream', (stream) => {
+      if (aliveRef.current) attachRemoteAudio(peerId, stream);
+    });
+    call.on('close', () => {
+      if (callsRef.current.get(peerId) === call) {
+        callsRef.current.delete(peerId);
+        removeRemoteAudio(peerId);
+      }
+    });
+    call.on('error', () => {
+      if (callsRef.current.get(peerId) === call) {
+        callsRef.current.delete(peerId);
+        removeRemoteAudio(peerId);
+      }
+    });
+  };
+
+  const startVoiceCall = (peerId) => {
+    const peer = peerRef.current;
+    const stream = localStreamRef.current;
+    if (!peer || !stream || !peerId) return;
+    if (peer.id && peerId === peer.id) return;
+    closeVoiceCall(peerId);
+    const call = peer.call(peerId, stream);
+    if (call) registerVoiceCall(peerId, call);
+  };
+
+  const handleIncomingCall = (call) => {
+    if (!aliveRef.current || !call || !call.peer) return;
+    const peerId = call.peer;
+    closeVoiceCall(peerId);
+    registerVoiceCall(peerId, call);
+    try {
+      if (localStreamRef.current) call.answer(localStreamRef.current);
+      else call.answer();
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const syncVoiceMembers = () => {
+    const roster = (rosterRef.current || []).filter((p) => p && !p.offline && p.peerId);
+    const active = new Set(roster.map((p) => p.peerId));
+    for (const pid of [...callsRef.current.keys()]) {
+      if (!active.has(pid)) closeVoiceCall(pid);
+    }
+    if (!localStreamRef.current) return;
+    for (const p of roster) {
+      if (peerRef.current && p.peerId === peerRef.current.id) continue;
+      if (!callsRef.current.has(p.peerId)) startVoiceCall(p.peerId);
+    }
+  };
+
+  const toggleVoice = async () => {
+    if (voiceBusy) return;
+    if (voiceOnRef.current) {
+      voiceOnRef.current = false;
+      setVoiceOn(false);
+      const stream = localStreamRef.current;
+      if (stream) stream.getAudioTracks().forEach((t) => { t.enabled = false; });
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    setVoiceBusy(true);
+    try {
+      const hadStream = !!localStreamRef.current;
+      let stream = localStreamRef.current;
+      if (!stream) {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!aliveRef.current || !peerRef.current) {
+          stream.getTracks().forEach((t) => {
+            try {
+              t.stop();
+            } catch {
+              /* ignore */
+            }
+          });
+          return;
+        }
+        localStreamRef.current = stream;
+      }
+      stream.getAudioTracks().forEach((t) => { t.enabled = true; });
+      voiceOnRef.current = true;
+      setVoiceOn(true);
+      if (!hadStream) {
+        for (const pid of [...callsRef.current.keys()]) closeVoiceCall(pid);
+      }
+      syncVoiceMembers();
+    } catch {
+      /* Permission denied or no microphone: stay muted. */
+    } finally {
+      setVoiceBusy(false);
+    }
+  };
 
   const cleanupPeer = () => {
+    closeAllVoice();
     if (joinTimerRef.current) {
       clearTimeout(joinTimerRef.current);
       joinTimerRef.current = null;
@@ -1518,6 +1745,12 @@ export function OnlineApp({ onExit }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    rosterRef.current = (view && view.players) || [];
+    syncVoiceMembers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+
   const broadcast = () => {
     const h = hostRef.current;
     if (!h || !aliveRef.current) return;
@@ -1545,7 +1778,7 @@ export function OnlineApp({ onExit }) {
       if (msg.t === 'join') {
         if (pid) return;
         const guestId = `p${++guestSeqRef.current}`;
-        const res = h.addPlayer(guestId, msg.name);
+        const res = h.addPlayer(guestId, msg.name, conn.peer);
         if (!res.ok) {
           try {
             conn.send({ t: 'reject', error: res.error });
@@ -1599,8 +1832,9 @@ export function OnlineApp({ onExit }) {
       if (!aliveRef.current || peerRef.current !== peer || hostRef.current) return;
       opened = true;
       peer.on('connection', acceptConn);
+      peer.on('call', handleIncomingCall);
       const h = new OnlineHost({ code: roomCode, name: cleanNameValue });
-      h.addPlayer('host', cleanNameValue);
+      h.addPlayer('host', cleanNameValue, peer.id || peerIdFor(roomCode));
       hostRef.current = h;
       h.onUpdate = broadcast;
       isHostRef.current = true;
@@ -1667,6 +1901,7 @@ export function OnlineApp({ onExit }) {
     setBusy('join');
     peer.on('open', () => {
       if (!aliveRef.current || peerRef.current !== peer) return;
+      peer.on('call', handleIncomingCall);
       const target = peerIdFor(roomCode);
       const conn = peer.connect(target, { reliable: true });
       if (!conn) {
@@ -1749,6 +1984,8 @@ export function OnlineApp({ onExit }) {
 
   const exitRoom = () => {
     cleanupPeer();
+    setVoiceOn(false);
+    setVoiceBusy(false);
     setScreen('home');
     setView(null);
     setError('');
@@ -1762,6 +1999,9 @@ export function OnlineApp({ onExit }) {
   };
 
   const onOnline = () => {
+    cleanupPeer();
+    setVoiceOn(false);
+    setVoiceBusy(false);
     setScreen('home');
     setView(null);
     setError('');
@@ -1808,6 +2048,7 @@ export function OnlineApp({ onExit }) {
       ) : (
         <ScreenBody
           view={view}
+          voice={{ on: voiceOn, busy: voiceBusy, toggle: toggleVoice }}
           act={{
             exit: exitRoom,
             copyCode,

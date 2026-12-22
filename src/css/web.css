@@ -165,6 +165,15 @@
   min-width: 0;
   box-shadow: 5px 5px 0 var(--shadow);
 }
+.web-shell .o-btn-row {
+  gap: 12px;
+}
+.web-shell .o-voice-btn {
+  font-size: 18px;
+  padding: 10px 18px 12px;
+  border-radius: 6px;
+  box-shadow: 5px 5px 0 var(--shadow);
+}
 .web-shell .o-btn--wide {
   width: 100%;
   min-width: 0;
