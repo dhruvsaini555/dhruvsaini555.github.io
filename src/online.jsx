@@ -460,7 +460,7 @@ function LobbyRoleSettings({ roleSettings, isHost, act }) {
   );
 }
 
-function LobbyView({ view, act, onLeave, onCopy, copied }) {
+function LobbyView({ view, act, onCopy, copied }) {
   return (
     <div className="screen o-screen o-lobby">
       <Heading>ONLINE LOBBY</Heading>
@@ -1472,7 +1472,7 @@ function EndRowOnline({ row, delay }) {
   );
 }
 
-function EndView({ view, act, onLeave }) {
+function EndView({ view, act }) {
   let order = 0;
   const nextDelay = () => 260 + (order++) * 110;
   return (
@@ -1537,7 +1537,7 @@ function ScreenBody({ view, act, voice }) {
   let body;
   switch (view.phase) {
     case 'lobby':
-      body = <LobbyView view={view} act={act} onLeave={act.exit} onCopy={act.copyCode} copied={act.copied} />;
+      body = <LobbyView view={view} act={act} onCopy={act.copyCode} copied={act.copied} />;
       break;
     case 'briefing':
       body = <BriefingView view={view} act={act} />;
@@ -1567,7 +1567,7 @@ function ScreenBody({ view, act, voice }) {
       body = <PlayerResultView view={view} act={act} />;
       break;
     case 'end':
-      body = <EndView view={view} act={act} onLeave={act.exit} />;
+      body = <EndView view={view} act={act} />;
       break;
     default:
       body = null;
