@@ -388,10 +388,18 @@ export class OnlineHost {
   onContinueResult(playerId) {
     if (this.phase !== 'opResult') return;
     const isShare = engine.state.screen === 'shareResult';
-    const allowedId = isShare
-      ? this.idForEnginePlayer(engine.targetPlayer)
-      : this.idForEnginePlayer(engine.activePlayer);
-    if (!allowedId || allowedId !== playerId) return;
+    const isInfoForTwo = engine.state.screen === 'infoForTwoResults';
+    let allowed = false;
+    if (isShare) {
+      allowed = this.idForEnginePlayer(engine.targetPlayer) === playerId;
+    } else if (isInfoForTwo) {
+      allowed =
+        this.idForEnginePlayer(engine.activePlayer) === playerId ||
+        this.idForEnginePlayer(engine.targetPlayer) === playerId;
+    } else {
+      allowed = this.idForEnginePlayer(engine.activePlayer) === playerId;
+    }
+    if (!allowed) return;
     this.opIndex++;
     this.beginOp();
   }
@@ -886,6 +894,19 @@ export class OnlineHost {
             activeName: engine.activePlayer?.playerName || '',
             share: true,
             result: targetId === playerId ? this._shareResultView() : null,
+          };
+        }
+        if (engine.state.screen === 'infoForTwoResults') {
+          const targetId = this.idForEnginePlayer(engine.targetPlayer);
+          return {
+            ...base,
+            opNumber,
+            totalOps,
+            activeName: engine.activePlayer?.playerName || '',
+            result:
+              activeId === playerId || targetId === playerId
+                ? this._activeResultView()
+                : null,
           };
         }
         return {

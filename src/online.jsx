@@ -641,15 +641,16 @@ function LobbyView({ view, act, onLeave, onCopy, copied }) {
               <WaitingDots />
             </div>
           )}
-          <VoiceButton />
+                    <VoiceButton />
         </div>
-        <button type="button" className="o-leave" onClick={onLeave}>
-          Leave room
-        </button>
       </div>
     </div>
   );
 }
+
+
+
+
 
 
 function TopBar({ view }) {
@@ -1121,7 +1122,7 @@ function OpResultView({ view, act }) {
             alt=""
             draggable="false"
           />
-          <div className="o-note">Only show this screen to the chosen player.</div>
+          <div className="o-note">Both of you can see this result.</div>
         </div>
         <div className="o-bottom">
           <div className="o-ready-count">{r.progress}</div>
@@ -1513,9 +1514,6 @@ function EndView({ view, act, onLeave }) {
           )}
           <VoiceButton />
         </div>
-        <button type="button" className="o-leave" onClick={onLeave}>
-          Leave room
-        </button>
       </div>
     </div>
   );
@@ -1586,6 +1584,11 @@ function ScreenBody({ view, act, voice }) {
         ) : null}
         <div key={view.phase} className="o-phase">
           {body}
+        </div>
+        <div className="o-leave-wrap">
+          <button type="button" className="o-leave" onClick={() => { sfx('tap', 0.3); act.exit(); }}>
+            Leave room
+          </button>
         </div>
       </div>
     </VoiceContext.Provider>
